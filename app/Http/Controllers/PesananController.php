@@ -11,6 +11,7 @@ use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Promo;
 use App\Models\Keranjang;
+use App\Models\User;
 use App\Traits\OrderStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,19 +40,29 @@ class PesananController extends Controller
                 'promo',
             ])
             ->select('id_pesanan','id_users','id_ekspedisi','id_promo','id_alamat','no_resi','tanggal_pesan',
-                     'status_pesanan','total_bayar','subtotal','diskon','ongkos_kirim')
+                     'status_pesanan','diterima_pada','catatan_penerimaan','bukti_penerimaan','total_bayar','subtotal','diskon','ongkos_kirim')
             ->latest('tanggal_pesan')
             ->paginate(20);
 
         $statusCounts = $this->getOrderStats();
         $stats = $this->mapStatusCounts($statusCounts);
 
-        $jumlahMenunggu  = $stats['menunggu'];
-        $jumlahDiproses  = $stats['diproses'];
-        $jumlahDikirim   = $stats['dikirim'];
-        $jumlahSelesai   = $stats['selesai'];
+        $jumlahMenunggu    = $stats['menunggu'];
+        $jumlahDiproses    = $stats['diproses'];
+        $jumlahDikirim     = $stats['dikirim'];
+        $jumlahSelesai     = $stats['selesai'];
+        $jumlahDibatalkan  = $stats['dibatalkan'];
+        $jumlahPerluRefund = Pembayaran::where('status_konfirmasi', 3)->count();
 
-        return view('admin.orders', compact('pesanans', 'jumlahDiproses', 'jumlahDikirim', 'jumlahSelesai', 'jumlahMenunggu'));
+        return view('admin.orders', compact(
+            'pesanans',
+            'jumlahDiproses',
+            'jumlahDikirim',
+            'jumlahSelesai',
+            'jumlahMenunggu',
+            'jumlahDibatalkan',
+            'jumlahPerluRefund'
+        ));
     }
 
     /**
@@ -103,9 +114,9 @@ class PesananController extends Controller
     }
 
     /**
-     * Customer: tandai pesanan sebagai selesai.
+     * Customer: tandai pesanan sebagai selesai & simpan konfirmasi penerimaan.
      */
-    public function completeOrder(Pesanan $pesanan)
+    public function completeOrder(Request $request, Pesanan $pesanan)
     {
         // Pastikan pesanan milik user yang sedang login
         if ($pesanan->id_users !== Auth::id()) {
@@ -117,19 +128,50 @@ class PesananController extends Controller
             return back()->with('error', 'Pesanan hanya dapat diselesaikan jika sudah dalam pengiriman.');
         }
 
-        DB::transaction(function () use ($pesanan) {
-            $pesanan->update(['status_pesanan' => 'selesai']);
-            
+        $validated = $request->validate([
+            'catatan_penerimaan' => ['nullable', 'string', 'max:255'],
+            'bukti_penerimaan' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'catatan_penerimaan.max' => 'Catatan penerimaan maksimal 255 karakter.',
+            'bukti_penerimaan.image' => 'Bukti penerimaan harus berupa gambar.',
+            'bukti_penerimaan.mimes' => 'Format foto bukti terima harus JPG, PNG, atau WEBP.',
+            'bukti_penerimaan.max' => 'Ukuran foto bukti terima maksimal 5MB.',
+        ]);
+
+        $receiptFilename = null;
+        if ($request->hasFile('bukti_penerimaan')) {
+            $file = $request->file('bukti_penerimaan');
+            $receiptFilename = 'recv-' . $pesanan->id_pesanan . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('receipts', $receiptFilename, 'public');
+        }
+
+        $receivedAt = now();
+        $note = trim((string) ($validated['catatan_penerimaan'] ?? ''));
+
+        DB::transaction(function () use ($pesanan, $receivedAt, $note, $receiptFilename) {
+            $pesanan->update([
+                'status_pesanan' => 'selesai',
+                'diterima_pada' => $receivedAt,
+                'catatan_penerimaan' => $note !== '' ? $note : 'Paket telah diterima dengan baik oleh pembeli.',
+                'bukti_penerimaan' => $receiptFilename,
+            ]);
+
             $this->notifyCustomer(
                 $pesanan->id_users,
                 'Pesanan Selesai',
-                'Terima kasih! Pesanan ' . $pesanan->no_resi . ' telah Anda selesaikan.'
+                'Terima kasih! Pesanan ' . $pesanan->no_resi . ' telah dikonfirmasi tiba pada ' . $receivedAt->format('d M Y H:i') . '.'
+            );
+
+            $customerName = Auth::user()->nama ?? 'Customer';
+            $this->notifyAdmins(
+                'Paket Diterima: ' . $pesanan->no_resi,
+                'Customer ' . $customerName . ' mengonfirmasi pesanan ' . $pesanan->no_resi . ' telah diterima pada ' . $receivedAt->format('d M Y, H:i') . '.'
             );
         });
 
         return redirect()
             ->route('customer.orders')
-            ->with('status', 'Pesanan ' . $pesanan->no_resi . ' telah diselesaikan. Terima kasih telah berbelanja!');
+            ->with('status', 'Pesanan ' . $pesanan->no_resi . ' telah diselesaikan & dikonfirmasi ke Admin. Terima kasih telah berbelanja!');
     }
 
     /**
@@ -149,8 +191,10 @@ class PesananController extends Controller
             return back()->with('error', 'Pembayaran sudah diverifikasi admin, pesanan tidak dapat dibatalkan.');
         }
 
-        DB::transaction(function () use ($pesanan) {
-            $lockedOrder = Pesanan::with(['detailPesanans', 'promo'])
+        $needsRefund = false;
+
+        DB::transaction(function () use ($pesanan, &$needsRefund) {
+            $lockedOrder = Pesanan::with(['detailPesanans', 'promo', 'pembayaran', 'user'])
                 ->where('id_pesanan', $pesanan->id_pesanan)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -169,16 +213,42 @@ class PesananController extends Controller
 
             $lockedOrder->update(['status_pesanan' => 'dibatalkan']);
 
-            $this->notifyCustomer(
-                $lockedOrder->id_users,
-                'Pesanan Dibatalkan',
-                'Pesanan ' . $lockedOrder->no_resi . ' berhasil dibatalkan dan stok produk telah dikembalikan.'
-            );
+            $pembayaran = $lockedOrder->pembayaran;
+            if ($pembayaran && !empty($pembayaran->bukti_bayar) && (int) $pembayaran->status_konfirmasi === 0) {
+                $pembayaran->update(['status_konfirmasi' => 3]); // Menunggu Refund
+                $needsRefund = true;
+
+                $this->notifyCustomer(
+                    $lockedOrder->id_users,
+                    'Pesanan Dibatalkan (Menunggu Refund)',
+                    'Pesanan ' . $lockedOrder->no_resi . ' dibatalkan & stok dikembalikan. Karena bukti transfer sudah terunggah, silakan konfirmasi rekening refund lewat <a href="https://wa.me/6285808406486" target="_blank" class="text-primary font-bold hover:underline">Hubungi Admin via WA</a>.'
+                );
+
+                $this->notifyAdmins(
+                    'Pembatalan & Perlu Refund: ' . $lockedOrder->no_resi,
+                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan ' . $lockedOrder->no_resi . ' (total Rp ' . number_format($lockedOrder->total_bayar, 0, ',', '.') . '). Cek mutasi & proses refund di Kelola Pesanan.'
+                );
+            } else {
+                $this->notifyCustomer(
+                    $lockedOrder->id_users,
+                    'Pesanan Dibatalkan',
+                    'Pesanan ' . $lockedOrder->no_resi . ' berhasil dibatalkan dan stok produk telah dikembalikan.'
+                );
+
+                $this->notifyAdmins(
+                    'Pesanan Dibatalkan: ' . $lockedOrder->no_resi,
+                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan pesanan ' . $lockedOrder->no_resi . '.'
+                );
+            }
         });
+
+        $msg = $needsRefund
+            ? 'Pesanan ' . $pesanan->no_resi . ' dibatalkan. Status pembayaran ditandai Menunggu Refund oleh Admin.'
+            : 'Pesanan ' . $pesanan->no_resi . ' berhasil dibatalkan.';
 
         return redirect()
             ->route('customer.orders')
-            ->with('status', 'Pesanan ' . $pesanan->no_resi . ' berhasil dibatalkan.');
+            ->with('status', $msg);
     }
 
     /**
@@ -241,7 +311,7 @@ class PesananController extends Controller
                 'promo',
             ])
             ->select('id_pesanan','id_users','id_ekspedisi','id_promo','id_alamat','no_resi','tanggal_pesan',
-                     'status_pesanan','total_bayar','subtotal','diskon','ongkos_kirim')
+                     'status_pesanan','diterima_pada','catatan_penerimaan','bukti_penerimaan','total_bayar','subtotal','diskon','ongkos_kirim')
             ->where('id_users', Auth::id())
             ->latest('tanggal_pesan')
             ->paginate(10);
@@ -496,6 +566,11 @@ class PesananController extends Controller
             'Pesanan ' . $createdPesanan->no_resi . ' sudah diterima dan menunggu verifikasi pembayaran admin.'
         );
 
+        $this->notifyAdmins(
+            'Pesanan Baru: ' . $createdPesanan->no_resi,
+            'Pesanan baru dari ' . (Auth::user()->nama ?? 'Customer') . ' senilai Rp ' . number_format($createdPesanan->total_bayar, 0, ',', '.') . ' menunggu verifikasi pembayaran.'
+        );
+
         // Kosongkan keranjang di database (jika bukan buy now)
         if ($buyNowItem) {
             session()->forget('buy_now_item');
@@ -555,6 +630,38 @@ class PesananController extends Controller
             ->with('status', 'Status pembayaran pesanan ' . $pesanan->no_resi . ' berhasil diperbarui.');
     }
 
+    /**
+     * Admin: tandai dana refund sudah dikembalikan ke customer pada pesanan dibatalkan.
+     */
+    public function markRefunded(Pesanan $pesanan)
+    {
+        if ($pesanan->status_pesanan !== 'dibatalkan' || !$pesanan->pembayaran || (int) $pesanan->pembayaran->status_konfirmasi !== 3) {
+            return redirect()
+                ->route('admin.orders.index')
+                ->with('error', 'Pesanan ini tidak berada dalam status menunggu refund.');
+        }
+
+        DB::transaction(function () use ($pesanan) {
+            $pesanan->pembayaran->update(['status_konfirmasi' => 4]);
+            $this->notifyCustomer(
+                $pesanan->id_users,
+                'Refund Dana Selesai',
+                'Pengembalian dana (refund) untuk pesanan yang dibatalkan ' . $pesanan->no_resi . ' senilai Rp ' . number_format($pesanan->total_bayar, 0, ',', '.') . ' telah diproses oleh Admin.'
+            );
+        });
+
+        return redirect()
+            ->route('admin.orders.index')
+            ->with('status', 'Status refund pesanan ' . $pesanan->no_resi . ' ditandai selesai.');
+    }
+
+    public function markAdminNotificationsRead()
+    {
+        Notifikasi::where('id_users', Auth::id())->update(['is_read' => 1]);
+
+        return back()->with('status', 'Semua notifikasi admin ditandai sudah dibaca.');
+    }
+
     private function appliedPromo(): ?Promo
     {
         $promoId = session('applied_promo_id');
@@ -604,6 +711,23 @@ class PesananController extends Controller
             'pesan' => $message,
             'is_read' => 0,
         ]);
+    }
+
+    private function notifyAdmins(string $title, string $message): void
+    {
+        $rows = User::where('role', 'admin')
+            ->pluck('id_users')
+            ->map(fn ($adminId) => [
+                'id_users' => $adminId,
+                'judul' => $title,
+                'pesan' => $message,
+                'is_read' => 0,
+            ])
+            ->all();
+
+        if (!empty($rows)) {
+            Notifikasi::insert($rows);
+        }
     }
 
     private function statusNotificationTitle(string $status): string

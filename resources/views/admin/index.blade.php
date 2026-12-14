@@ -122,6 +122,59 @@
                 </x-card>
             </div>
 
+            <!-- Admin Alerts & Notifications -->
+            @if(($jumlahPerluRefund ?? 0) > 0 || $adminNotifications->isNotEmpty())
+                <div class="mb-8 space-y-4">
+                    @if(($jumlahPerluRefund ?? 0) > 0)
+                        <div class="bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 text-amber-800 text-[13px] font-semibold">
+                                <i class="fi fi-rr-rotate-left text-lg text-amber-600"></i>
+                                <span>Terdapat <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> yang menunggu proses refund dana ke customer.</span>
+                            </div>
+                            <a href="{{ route('admin.orders.index') }}" class="text-xs font-bold bg-amber-600 text-white py-1.5 px-3 rounded-lg hover:bg-amber-700 transition-colors">
+                                Proses Refund
+                            </a>
+                        </div>
+                    @endif
+
+                    @if($adminNotifications->isNotEmpty())
+                        <x-card class="p-0 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-g100 flex justify-between items-center bg-white">
+                                <h3 class="font-heading text-[15px] font-extrabold text-g900 flex items-center gap-2">
+                                    <i class="fi fi-rr-bell text-primary"></i> Aktivitas & Notifikasi Pesanan
+                                    @php $unreadAdmin = $adminNotifications->where('is_read', 0)->count(); @endphp
+                                    @if($unreadAdmin > 0)
+                                        <span class="bg-red-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $unreadAdmin }} baru</span>
+                                    @endif
+                                </h3>
+                                @if($unreadAdmin > 0)
+                                    <form method="POST" action="{{ route('admin.notifications.readAll') }}" class="m-0">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="text-xs font-bold text-primary hover:underline cursor-pointer">Tandai Semua Dibaca</button>
+                                    </form>
+                                @endif
+                            </div>
+                            <div class="divide-y divide-g100 bg-white">
+                                @foreach($adminNotifications as $notif)
+                                    <div class="px-6 py-3 flex items-start justify-between gap-4 {{ $notif->is_read ? '' : 'bg-blue-50/40' }}">
+                                        <div>
+                                            <div class="text-[13px] font-bold text-g900 flex items-center gap-2">
+                                                {{ $notif->judul }}
+                                                @if(!$notif->is_read)
+                                                    <span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
+                                                @endif
+                                            </div>
+                                            <div class="text-[12px] text-g600">{{ $notif->pesan }}</div>
+                                        </div>
+                                        <a href="{{ route('admin.orders.index') }}" class="text-[11px] font-bold text-primary hover:underline shrink-0">Cek Pesanan</a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </x-card>
+                    @endif
+                </div>
+            @endif
+
             <!-- Recent Orders -->
             <x-card class="p-0 overflow-hidden">
                 <div class="p-6 border-b border-g100 flex justify-between items-center flex-wrap gap-4 bg-white">

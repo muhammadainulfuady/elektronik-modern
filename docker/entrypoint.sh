@@ -4,6 +4,7 @@ set -e
 mkdir -p storage/app/public/products \
   storage/app/public/categories \
   storage/app/public/payments \
+  storage/app/public/receipts \
   storage/framework/cache/data \
   storage/framework/sessions \
   storage/framework/views \

@@ -13,9 +13,18 @@
         @include('partials.admin-sidebar')
 
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
-            <div class="flex justify-between items-center mb-8 pt-12 md:pt-0">
+            <div class="flex justify-between items-center mb-6 pt-12 md:pt-0">
                 <h1 class="font-heading text-[24px] font-extrabold text-g900">Kelola Pesanan</h1>
             </div>
+
+            @if(($jumlahPerluRefund ?? 0) > 0)
+                <div class="mb-6 bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 text-amber-800 text-[13px] font-semibold">
+                        <i class="fi fi-rr-exclamation text-lg text-amber-600"></i>
+                        <span>Ada <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> dengan bukti transfer terunggah yang menunggu konfirmasi refund oleh Admin.</span>
+                    </div>
+                </div>
+            @endif
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
                 <div class="bg-white rounded-2xl p-6 shadow-sm border border-g100 flex items-center gap-4 hover:shadow-card transition-shadow">
@@ -88,11 +97,15 @@
                                     $paymentLabel = match ($paymentStatus) {
                                         1 => 'Terverifikasi',
                                         2 => 'Ditolak',
+                                        3 => 'Menunggu Refund',
+                                        4 => 'Refund Selesai',
                                         default => 'Menunggu',
                                     };
                                     $paymentClass = match ($paymentStatus) {
                                         1 => 'bg-green-50 text-green-600 border-green-200',
                                         2 => 'bg-red-50 text-red-600 border-red-200',
+                                        3 => 'bg-amber-50 text-amber-700 border-amber-200',
+                                        4 => 'bg-teal-50 text-teal-700 border-teal-200',
                                         default => 'bg-orange-50 text-orange-600 border-orange-200',
                                     };
                                     $buktiExt = $buktiAda ? strtolower(pathinfo($pesanan->pembayaran->bukti_bayar, PATHINFO_EXTENSION)) : '';
@@ -131,7 +144,16 @@
                                                 @endif
                                                 <span class="inline-flex items-center {{ $paymentClass }} border py-1 px-2 rounded text-[10px] font-bold tracking-wider">{{ $paymentLabel }}</span>
 
-                                                @if ($paymentStatus === 1)
+                                                @if ($pesanan->status_pesanan === 'dibatalkan')
+                                                    @if ($paymentStatus === 3)
+                                                        <form method="POST" action="{{ route('admin.orders.markRefunded', $pesanan) }}" class="m-0 mt-1" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pastikan dana refund untuk {{ $pesanan->no_resi }} sudah ditransfer kembali ke customer.');">
+                                                            @csrf @method('PATCH')
+                                                            <button type="submit" class="inline-flex py-1 px-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded text-[11px] font-bold hover:bg-amber-600 hover:text-white transition-colors cursor-pointer">
+                                                                Tandai Sudah Refund
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                @elseif ($paymentStatus === 1)
                                                     <div class="text-[10px] font-bold text-g500 uppercase tracking-widest flex items-center gap-1 mt-1"><i class="fi fi-rr-check"></i> Final</div>
                                                 @else
                                                     <div class="flex gap-2 mt-1">
@@ -195,7 +217,22 @@
                                                 </div>
                                             </form>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 text-[12px] font-bold text-green-600 bg-green-50 py-1.5 px-3 rounded-lg"><i class="fi fi-rr-check"></i> Selesai</span>
+                                            <div class="flex flex-col gap-1 items-start">
+                                                <span class="inline-flex items-center gap-1.5 text-[12px] font-bold text-green-600 bg-green-50 py-1 px-2.5 rounded-lg">
+                                                    <i class="fi fi-rr-check-circle"></i> Diterima Customer
+                                                </span>
+                                                @if($pesanan->diterima_pada)
+                                                    <span class="text-[11px] font-semibold text-g500">{{ \Illuminate\Support\Carbon::parse($pesanan->diterima_pada)->format('d M Y, H:i') }}</span>
+                                                @endif
+                                                @if($pesanan->catatan_penerimaan)
+                                                    <span class="text-[11px] text-g600 italic max-w-[180px] line-clamp-2">"{{ $pesanan->catatan_penerimaan }}"</span>
+                                                @endif
+                                                @if($pesanan->bukti_penerimaan)
+                                                    <a href="{{ asset('storage/receipts/' . $pesanan->bukti_penerimaan) }}" target="_blank" class="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-1">
+                                                        <i class="fi fi-rr-picture"></i> Foto Terima
+                                                    </a>
+                                                @endif
+                                            </div>
                                         @endif
                                     </td>
                                 </tr>

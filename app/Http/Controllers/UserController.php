@@ -78,6 +78,11 @@ class UserController extends Controller
         $pesananDiproses = $stats['diproses'];
         $pesananDikirim = $stats['dikirim'];
         $pesananSelesai = $stats['selesai'];
+        $jumlahPerluRefund = \App\Models\Pembayaran::where('status_konfirmasi', 3)->count();
+        $adminNotifications = \App\Models\Notifikasi::where('id_users', Auth::id())
+            ->latest('id_notifikasi')
+            ->take(5)
+            ->get();
 
         $jumlahUser = User::where('role', 'customer')->count();
         $jumlahProduk = Produk::count();
@@ -114,6 +119,8 @@ class UserController extends Controller
             'pesananDiproses',
             'pesananDikirim',
             'pesananSelesai',
+            'jumlahPerluRefund',
+            'adminNotifications',
             'statusPesanan',
             'jumlahProduk',
             'pesananTerbaru',

@@ -136,9 +136,15 @@
                             <div class="text-xs font-bold text-g500 uppercase tracking-widest mb-1">Total Bayar</div>
                             <div class="font-heading text-xl font-extrabold text-primary mb-2">Rp {{ number_format($pesanan->total_bayar, 0, ',', '.') }}</div>
 
-                            @if($pesanan->pembayaran && $pesanan->status_pesanan !== 'dibatalkan')
+                            @if($pesanan->pembayaran)
                                 <div class="mb-2">
-                                    @if($paymentStatus === 1)
+                                    @if($pesanan->status_pesanan === 'dibatalkan')
+                                        @if($paymentStatus === 3)
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-rotate-left"></i> Menunggu Refund Dana</span>
+                                        @elseif($paymentStatus === 4)
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check-circle"></i> Dana Sudah Direfund</span>
+                                        @endif
+                                    @elseif($paymentStatus === 1)
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check"></i> Pembayaran Terverifikasi</span>
                                     @elseif($paymentStatus === 2)
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-cross-small"></i> Bukti Pembayaran Ditolak</span>
@@ -148,7 +154,28 @@
                                 </div>
                             @endif
 
+                            @if($pesanan->status_pesanan === 'selesai' && $pesanan->diterima_pada)
+                                <div class="mb-2 text-[11px] font-semibold text-g600">
+                                    <div>Diterima pada {{ \Illuminate\Support\Carbon::parse($pesanan->diterima_pada)->format('d M Y, H:i') }}</div>
+                                    @if($pesanan->catatan_penerimaan)
+                                        <div class="text-g500 italic">"{{ $pesanan->catatan_penerimaan }}"</div>
+                                    @endif
+                                    @if($pesanan->bukti_penerimaan)
+                                        <a href="{{ asset('storage/receipts/' . $pesanan->bukti_penerimaan) }}" target="_blank" class="text-primary font-bold hover:underline inline-flex items-center gap-1 mt-0.5">
+                                            <i class="fi fi-rr-picture"></i> Lihat Foto Penerimaan
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
+
                             <div class="flex flex-wrap justify-end gap-2">
+                                @if ($pesanan->status_pesanan === 'dibatalkan' && $paymentStatus === 3)
+                                    <a href="https://wa.me/6285808406486?text={{ urlencode('Halo Admin Elektronik Modern, saya membatalkan pesanan ' . $pesanan->no_resi . ' dan ingin konfirmasi pengembalian dana (refund).') }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-600 hover:text-white transition-all">
+                                        <i class="fi fi-rr-comment-alt"></i> Klaim Refund via WA
+                                    </a>
+                                @endif
+
                                 @if ($pesanan->status_pesanan === 'menunggu' && $paymentStatus === 2)
                                     <form action="{{ route('customer.orders.reuploadPayment', $pesanan) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-2">
                                         @csrf
@@ -160,7 +187,7 @@
                                 @endif
 
                                 @if ($pesanan->status_pesanan === 'menunggu' && $paymentStatus !== 1)
-                                    <form action="{{ route('customer.orders.cancel', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pesanan {{ $pesanan->no_resi }} akan dibatalkan dan stok produk akan dikembalikan.');">
+                                    <form action="{{ route('customer.orders.cancel', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pesanan {{ $pesanan->no_resi }} akan dibatalkan & stok dikembalikan. Jika Anda sudah terlanjur transfer, Admin akan memproses pengembalian dana (refund).');">
                                         @csrf
                                         <button type="submit" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-all cursor-pointer">
                                             <i class="fi fi-rr-ban"></i> Batalkan Pesanan
@@ -169,12 +196,11 @@
                                 @endif
 
                                 @if ($pesanan->status_pesanan === 'dikirim')
-                                    <form action="{{ route('customer.orders.complete', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmCompleteOrder(this);">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-[13px] bg-green-500 text-white shadow-sm hover:bg-green-600 transition-all cursor-pointer">
-                                            <i class="fi fi-rr-check-circle"></i> Pesanan Selesai
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                        onclick="openCompleteOrderModal('{{ route('customer.orders.complete', $pesanan) }}', '{{ $pesanan->no_resi }}')"
+                                        class="inline-flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-[13px] bg-green-500 text-white shadow-sm hover:bg-green-600 transition-all cursor-pointer">
+                                        <i class="fi fi-rr-check-circle"></i> Pesanan Selesai
+                                    </button>
                                 @endif
                             </div>
                         </div>
@@ -201,4 +227,64 @@
             @endif
         </div>
     </section>
+
+    <!-- Modal Konfirmasi Paket Diterima -->
+    <div id="completeOrderModal" class="hidden fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-md overflow-hidden">
+            <div class="p-6 border-b border-g100 flex justify-between items-center">
+                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
+                    <i class="fi fi-rr-box-check text-green-600"></i> Konfirmasi Paket Diterima
+                </h3>
+                <button type="button" onclick="closeCompleteOrderModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+                    <i class="fi fi-rr-cross-small text-lg"></i>
+                </button>
+            </div>
+            <form id="completeOrderForm" method="POST" action="#" enctype="multipart/form-data" class="p-6">
+                @csrf
+                <div class="text-xs font-semibold text-g600 bg-green-50 border border-green-200 rounded-xl p-3 mb-4">
+                    Konfirmasi untuk <strong id="completeOrderResi" class="text-g900"></strong> akan memberi tahu Admin bahwa paket sudah sampai di alamat Anda.
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Catatan Penerimaan (Opsional)</label>
+                        <textarea name="catatan_penerimaan" rows="2" placeholder="Contoh: Paket sampai aman, barang berfungsi dengan baik"
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Foto Bukti Paket Tiba (Opsional)</label>
+                        <input type="file" name="bukti_penerimaan" accept="image/*"
+                            class="w-full py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[12px] font-semibold text-g800 bg-g50 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[11px] file:font-bold file:bg-green-100 file:text-green-700">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeCompleteOrderModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="inline-flex py-2.5 px-5 bg-green-500 text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-green-600 transition-all items-center gap-2 cursor-pointer">
+                        <i class="fi fi-rr-check-circle"></i> Ya, Paket Sudah Diterima
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        function openCompleteOrderModal(actionUrl, noResi) {
+            document.getElementById('completeOrderForm').action = actionUrl;
+            document.getElementById('completeOrderResi').textContent = noResi;
+            const modal = document.getElementById('completeOrderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCompleteOrderModal() {
+            const modal = document.getElementById('completeOrderModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+    @endpush
 @endsection

@@ -144,6 +144,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/orders', [PesananController::class, 'index'])->name('orders.index');
     Route::patch('/orders/{pesanan}/status', [PesananController::class, 'updateStatus'])->name('orders.updateStatus');
     Route::patch('/orders/{pesanan}/payment', [PesananController::class, 'updatePayment'])->name('orders.updatePayment');
+    Route::patch('/orders/{pesanan}/refund', [PesananController::class, 'markRefunded'])->name('orders.markRefunded');
+    Route::patch('/notifications/read-all', [PesananController::class, 'markAdminNotificationsRead'])->name('notifications.readAll');
     Route::get('/report/download', [UserController::class, 'downloadReport'])->name('report.download');
 
     // Kelola User (customer saja)

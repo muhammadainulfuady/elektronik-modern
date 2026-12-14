@@ -31,10 +31,14 @@ class Pesanan extends Model
         'ongkos_kirim',
         'total_bayar',
         'status_pesanan',
+        'diterima_pada',
+        'catatan_penerimaan',
+        'bukti_penerimaan',
     ];
 
     protected $casts = [
         'tanggal_pesan' => 'datetime',
+        'diterima_pada' => 'datetime',
     ];
 
     public function user(): BelongsTo
