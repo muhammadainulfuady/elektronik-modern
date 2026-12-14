@@ -52,5 +52,9 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
+a2dismod mpm_event mpm_worker >/dev/null 2>&1 || true
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+
 echo "Menjalankan Apache pada port ${PORT_NUM}..."
 exec apache2-foreground
