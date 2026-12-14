@@ -39,18 +39,9 @@
             class="flex items-center gap-3 py-3 px-5 text-[13px] font-medium transition-all border-l-[3px] border-transparent no-underline w-full text-left {{ request()->routeIs('admin.promos.*') ? 'text-primary bg-primary/10 border-primary' : 'text-g500 hover:text-white hover:bg-white/5' }}">
             <span class="w-[18px] text-center text-base"><i class="fi fi-rr-badge-percent"></i></span> Kelola Promo
         </a>
-        @php
-            $pendingOrderBadge = \App\Models\Pesanan::where('status_pesanan', 'menunggu')->count()
-                + \App\Models\Pembayaran::where('status_konfirmasi', 3)->count();
-        @endphp
         <a href="{{ route('admin.orders.index') }}"
-            class="flex items-center justify-between gap-3 py-3 px-5 text-[13px] font-medium transition-all border-l-[3px] border-transparent no-underline w-full text-left {{ request()->routeIs('admin.orders.*') ? 'text-primary bg-primary/10 border-primary' : 'text-g500 hover:text-white hover:bg-white/5' }}">
-            <span class="flex items-center gap-3">
-                <span class="w-[18px] text-center text-base"><i class="fi fi-rr-document"></i></span> Kelola Pesanan
-            </span>
-            @if($pendingOrderBadge > 0)
-                <span class="bg-primary text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $pendingOrderBadge }}</span>
-            @endif
+            class="flex items-center gap-3 py-3 px-5 text-[13px] font-medium transition-all border-l-[3px] border-transparent no-underline w-full text-left {{ request()->routeIs('admin.orders.*') ? 'text-primary bg-primary/10 border-primary' : 'text-g500 hover:text-white hover:bg-white/5' }}">
+            <span class="w-[18px] text-center text-base"><i class="fi fi-rr-document"></i></span> Kelola Pesanan
         </a>
         <a href="{{ route('admin.users.index') }}"
             class="flex items-center gap-3 py-3 px-5 text-[13px] font-medium transition-all border-l-[3px] border-transparent no-underline w-full text-left {{ request()->routeIs('admin.users.*') ? 'text-primary bg-primary/10 border-primary' : 'text-g500 hover:text-white hover:bg-white/5' }}">
