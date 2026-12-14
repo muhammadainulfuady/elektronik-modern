@@ -201,27 +201,35 @@
                             @forelse ($pesananTerbaru as $pesanan)
                                 @php
                                     $statusLabel = match ($pesanan->status_pesanan) {
-                                        'diproses' => 'Diproses',
-                                        'dikirim'  => 'Dikirim',
-                                        'selesai'  => 'Selesai',
-                                        default    => 'Menunggu',
+                                        'diproses'   => 'Diproses',
+                                        'dikirim'    => 'Dikirim',
+                                        'selesai'    => 'Selesai',
+                                        'dibatalkan' => 'Dibatalkan',
+                                        default      => 'Menunggu',
                                     };
                                     $statusClass = match ($pesanan->status_pesanan) {
-                                        'diproses' => 'bg-blue-50 text-blue-600 border-blue-200',
-                                        'dikirim'  => 'bg-purple-50 text-purple-600 border-purple-200',
-                                        'selesai'  => 'bg-green-50 text-green-600 border-green-200',
-                                        default    => 'bg-orange-50 text-orange-600 border-orange-200',
+                                        'diproses'   => 'bg-blue-50 text-blue-600 border-blue-200',
+                                        'dikirim'    => 'bg-purple-50 text-purple-600 border-purple-200',
+                                        'selesai'    => 'bg-green-50 text-green-600 border-green-200',
+                                        'dibatalkan' => 'bg-red-50 text-red-600 border-red-200',
+                                        default      => 'bg-orange-50 text-orange-600 border-orange-200',
                                     };
                                     $buktiAda = !empty($pesanan->pembayaran?->bukti_bayar);
                                     $paymentStatus = (int) ($pesanan->pembayaran?->status_konfirmasi ?? 0);
                                     $paymentLabel = match ($paymentStatus) {
                                         1 => 'Terverifikasi',
                                         2 => 'Ditolak',
+                                        3 => 'Menunggu Refund',
+                                        4 => 'Bukti Refund Terkirim',
+                                        5 => 'Refund Selesai',
                                         default => 'Menunggu',
                                     };
                                     $paymentClass = match ($paymentStatus) {
                                         1 => 'bg-green-50 text-green-600 border-green-200',
                                         2 => 'bg-red-50 text-red-600 border-red-200',
+                                        3 => 'bg-amber-50 text-amber-700 border-amber-200',
+                                        4 => 'bg-blue-50 text-blue-700 border-blue-200',
+                                        5 => 'bg-teal-50 text-teal-700 border-teal-200',
                                         default => 'bg-orange-50 text-orange-600 border-orange-200',
                                     };
                                     $buktiExt = $buktiAda ? strtolower(pathinfo($pesanan->pembayaran->bukti_bayar, PATHINFO_EXTENSION)) : '';
@@ -259,7 +267,9 @@
                                         </span>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        @if ($pesanan->status_pesanan !== 'selesai')
+                                        @if ($pesanan->status_pesanan === 'dibatalkan')
+                                            <span class="inline-flex items-center gap-1.5 text-[12px] font-bold text-red-600 bg-red-50 py-1.5 px-3 rounded-lg"><i class="fi fi-rr-ban"></i> Dibatalkan</span>
+                                        @elseif ($pesanan->status_pesanan !== 'selesai')
                                             <form method="POST" action="{{ route('admin.orders.updateStatus', $pesanan) }}" class="m-0">
                                                 @csrf @method('PATCH')
                                                 <div class="flex gap-2 items-center">

@@ -34,7 +34,7 @@ class PesananController extends Controller
     {
         $pesanans = Pesanan::with([
                 'user:id_users,nama,email',
-                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi,bukti_bayar',
+                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi,bukti_bayar,rekening_refund,alasan_batal,bukti_refund,catatan_refund,refund_pada',
                 'ekspedisi:id_ekspedisi,nama_ekspedisi,biaya_pengiriman',
                 'detailPesanans.produk:id_produk,nama_produk,gambar,harga',
                 'promo',
@@ -177,7 +177,7 @@ class PesananController extends Controller
     /**
      * Customer: batalkan pesanan yang masih menunggu konfirmasi pembayaran.
      */
-    public function cancelOrder(Pesanan $pesanan)
+    public function cancelOrder(Request $request, Pesanan $pesanan)
     {
         if ($pesanan->id_users !== Auth::id()) {
             return back()->with('error', 'Akses ditolak.');
@@ -191,9 +191,24 @@ class PesananController extends Controller
             return back()->with('error', 'Pembayaran sudah diverifikasi admin, pesanan tidak dapat dibatalkan.');
         }
 
+        $hasPendingProof = $pesanan->pembayaran
+            && !empty($pesanan->pembayaran->bukti_bayar)
+            && (int) $pesanan->pembayaran->status_konfirmasi === 0;
+
+        $validated = $request->validate([
+            'rekening_refund' => [$hasPendingProof ? 'required' : 'nullable', 'string', 'max:150'],
+            'alasan_batal' => ['nullable', 'string', 'max:255'],
+        ], [
+            'rekening_refund.required' => 'Mohon cantumkan rekening bank / nomor E-Wallet tujuan pengembalian dana (refund).',
+            'rekening_refund.max' => 'Info rekening refund maksimal 150 karakter.',
+            'alasan_batal.max' => 'Alasan pembatalan maksimal 255 karakter.',
+        ]);
+
+        $rekeningRefund = trim((string) ($validated['rekening_refund'] ?? ''));
+        $alasanBatal = trim((string) ($validated['alasan_batal'] ?? ''));
         $needsRefund = false;
 
-        DB::transaction(function () use ($pesanan, &$needsRefund) {
+        DB::transaction(function () use ($pesanan, $rekeningRefund, $alasanBatal, &$needsRefund) {
             $lockedOrder = Pesanan::with(['detailPesanans', 'promo', 'pembayaran', 'user'])
                 ->where('id_pesanan', $pesanan->id_pesanan)
                 ->lockForUpdate()
@@ -215,20 +230,28 @@ class PesananController extends Controller
 
             $pembayaran = $lockedOrder->pembayaran;
             if ($pembayaran && !empty($pembayaran->bukti_bayar) && (int) $pembayaran->status_konfirmasi === 0) {
-                $pembayaran->update(['status_konfirmasi' => 3]); // Menunggu Refund
+                $pembayaran->update([
+                    'status_konfirmasi' => 3, // Menunggu Refund Admin
+                    'rekening_refund' => $rekeningRefund !== '' ? $rekeningRefund : null,
+                    'alasan_batal' => $alasanBatal !== '' ? $alasanBatal : null,
+                ]);
                 $needsRefund = true;
 
                 $this->notifyCustomer(
                     $lockedOrder->id_users,
                     'Pesanan Dibatalkan (Menunggu Refund)',
-                    'Pesanan ' . $lockedOrder->no_resi . ' dibatalkan & stok dikembalikan. Karena bukti transfer sudah terunggah, silakan konfirmasi rekening refund lewat <a href="https://wa.me/6285808406486" target="_blank" class="text-primary font-bold hover:underline">Hubungi Admin via WA</a>.'
+                    'Pesanan ' . $lockedOrder->no_resi . ' dibatalkan. Permintaan refund ke (' . $rekeningRefund . ') sudah diteruskan ke Admin untuk pengiriman bukti transfer balik.'
                 );
 
                 $this->notifyAdmins(
-                    'Pembatalan & Perlu Refund: ' . $lockedOrder->no_resi,
-                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan ' . $lockedOrder->no_resi . ' (total Rp ' . number_format($lockedOrder->total_bayar, 0, ',', '.') . '). Cek mutasi & proses refund di Kelola Pesanan.'
+                    'Permintaan Refund: ' . $lockedOrder->no_resi,
+                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan ' . $lockedOrder->no_resi . ' (Rp ' . number_format($lockedOrder->total_bayar, 0, ',', '.') . '). Tujuan refund: ' . $rekeningRefund . ($alasanBatal !== '' ? ' · Alasan: ' . $alasanBatal : '')
                 );
             } else {
+                if ($pembayaran && $alasanBatal !== '') {
+                    $pembayaran->update(['alasan_batal' => $alasanBatal]);
+                }
+
                 $this->notifyCustomer(
                     $lockedOrder->id_users,
                     'Pesanan Dibatalkan',
@@ -237,18 +260,52 @@ class PesananController extends Controller
 
                 $this->notifyAdmins(
                     'Pesanan Dibatalkan: ' . $lockedOrder->no_resi,
-                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan pesanan ' . $lockedOrder->no_resi . '.'
+                    'Customer ' . ($lockedOrder->user->nama ?? '-') . ' membatalkan pesanan ' . $lockedOrder->no_resi . ($alasanBatal !== '' ? ' (' . $alasanBatal . ')' : '.')
                 );
             }
         });
 
         $msg = $needsRefund
-            ? 'Pesanan ' . $pesanan->no_resi . ' dibatalkan. Status pembayaran ditandai Menunggu Refund oleh Admin.'
+            ? 'Pesanan ' . $pesanan->no_resi . ' dibatalkan. Tujuan refund sudah dikirim ke Admin untuk proses transfer balik.'
             : 'Pesanan ' . $pesanan->no_resi . ' berhasil dibatalkan.';
 
         return redirect()
             ->route('customer.orders')
             ->with('status', $msg);
+    }
+
+    /**
+     * Customer: konfirmasi bahwa dana refund dari admin sudah diterima.
+     */
+    public function confirmRefundReceived(Pesanan $pesanan)
+    {
+        if ($pesanan->id_users !== Auth::id()) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($pesanan->status_pesanan !== 'dibatalkan' || !$pesanan->pembayaran || (int) $pesanan->pembayaran->status_konfirmasi !== 4) {
+            return back()->with('error', 'Konfirmasi refund hanya tersedia setelah Admin mengunggah bukti transfer refund.');
+        }
+
+        DB::transaction(function () use ($pesanan) {
+            $pesanan->pembayaran->update(['status_konfirmasi' => 5]);
+
+            $this->notifyCustomer(
+                $pesanan->id_users,
+                'Refund Selesai Dikonfirmasi',
+                'Terima kasih, konfirmasi penerimaan refund untuk pesanan ' . $pesanan->no_resi . ' telah tercatat.'
+            );
+
+            $customerName = Auth::user()->nama ?? 'Customer';
+            $this->notifyAdmins(
+                'Refund Diterima Customer: ' . $pesanan->no_resi,
+                'Customer ' . $customerName . ' mengonfirmasi dana refund untuk pesanan ' . $pesanan->no_resi . ' sudah diterima.'
+            );
+        });
+
+        return redirect()
+            ->route('customer.orders')
+            ->with('status', 'Terima kasih! Pengembalian dana untuk pesanan ' . $pesanan->no_resi . ' telah dikonfirmasi selesai.');
     }
 
     /**
@@ -307,7 +364,7 @@ class PesananController extends Controller
         $pesanans = Pesanan::with([
                 'detailPesanans.produk:id_produk,nama_produk,gambar,harga',
                 'ekspedisi:id_ekspedisi,nama_ekspedisi,biaya_pengiriman',
-                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi,bukti_bayar',
+                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi,bukti_bayar,rekening_refund,alasan_batal,bukti_refund,catatan_refund,refund_pada',
                 'promo',
             ])
             ->select('id_pesanan','id_users','id_ekspedisi','id_promo','id_alamat','no_resi','tanggal_pesan',
@@ -631,9 +688,9 @@ class PesananController extends Controller
     }
 
     /**
-     * Admin: tandai dana refund sudah dikembalikan ke customer pada pesanan dibatalkan.
+     * Admin: upload bukti transfer pengembalian dana (refund) agar customer bisa mengecek dan mengonfirmasi.
      */
-    public function markRefunded(Pesanan $pesanan)
+    public function markRefunded(Request $request, Pesanan $pesanan)
     {
         if ($pesanan->status_pesanan !== 'dibatalkan' || !$pesanan->pembayaran || (int) $pesanan->pembayaran->status_konfirmasi !== 3) {
             return redirect()
@@ -641,18 +698,41 @@ class PesananController extends Controller
                 ->with('error', 'Pesanan ini tidak berada dalam status menunggu refund.');
         }
 
-        DB::transaction(function () use ($pesanan) {
-            $pesanan->pembayaran->update(['status_konfirmasi' => 4]);
+        $validated = $request->validate([
+            'bukti_refund' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'catatan_refund' => ['nullable', 'string', 'max:255'],
+        ], [
+            'bukti_refund.required' => 'Wajib mengunggah bukti transfer pengembalian dana (refund).',
+            'bukti_refund.mimes' => 'Format bukti refund harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_refund.max' => 'Ukuran file bukti refund maksimal 5MB.',
+            'catatan_refund.max' => 'Catatan refund maksimal 255 karakter.',
+        ]);
+
+        $file = $request->file('bukti_refund');
+        $refundFilename = 'refund-' . $pesanan->id_pesanan . '-' . time() . '.' . $file->getClientOriginalExtension();
+        $file->storeAs('refunds', $refundFilename, 'public');
+
+        $note = trim((string) ($validated['catatan_refund'] ?? ''));
+        $refundedAt = now();
+
+        DB::transaction(function () use ($pesanan, $refundFilename, $note, $refundedAt) {
+            $pesanan->pembayaran->update([
+                'status_konfirmasi' => 4, // Bukti refund terkirim, menunggu konfirmasi customer
+                'bukti_refund' => $refundFilename,
+                'catatan_refund' => $note !== '' ? $note : 'Dana refund sudah ditransfer oleh Admin.',
+                'refund_pada' => $refundedAt,
+            ]);
+
             $this->notifyCustomer(
                 $pesanan->id_users,
-                'Refund Dana Selesai',
-                'Pengembalian dana (refund) untuk pesanan yang dibatalkan ' . $pesanan->no_resi . ' senilai Rp ' . number_format($pesanan->total_bayar, 0, ',', '.') . ' telah diproses oleh Admin.'
+                'Bukti Refund Dikirim Admin',
+                'Admin telah mengunggah bukti transfer refund untuk pesanan ' . $pesanan->no_resi . ' senilai Rp ' . number_format($pesanan->total_bayar, 0, ',', '.') . '. Silakan cek bukti di menu Pesanan Saya dan klik Konfirmasi Dana Diterima.'
             );
         });
 
         return redirect()
             ->route('admin.orders.index')
-            ->with('status', 'Status refund pesanan ' . $pesanan->no_resi . ' ditandai selesai.');
+            ->with('status', 'Bukti transfer refund pesanan ' . $pesanan->no_resi . ' berhasil dikirim ke customer untuk dikonfirmasi.');
     }
 
     public function markAdminNotificationsRead()

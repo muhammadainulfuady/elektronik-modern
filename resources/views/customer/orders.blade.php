@@ -140,9 +140,11 @@
                                 <div class="mb-2">
                                     @if($pesanan->status_pesanan === 'dibatalkan')
                                         @if($paymentStatus === 3)
-                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-rotate-left"></i> Menunggu Refund Dana</span>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-rotate-left"></i> Menunggu Refund Admin</span>
                                         @elseif($paymentStatus === 4)
-                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check-circle"></i> Dana Sudah Direfund</span>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-document"></i> Bukti Refund Terkirim</span>
+                                        @elseif($paymentStatus === 5)
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check-circle"></i> Refund Selesai & Dikonfirmasi</span>
                                         @endif
                                     @elseif($paymentStatus === 1)
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check"></i> Pembayaran Terverifikasi</span>
@@ -150,6 +152,25 @@
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-cross-small"></i> Bukti Pembayaran Ditolak</span>
                                     @else
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-time-fast"></i> Menunggu Verifikasi Bayar</span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($pesanan->status_pesanan === 'dibatalkan' && $pesanan->pembayaran)
+                                <div class="mb-2 text-[11px] font-semibold text-g600 space-y-0.5">
+                                    @if($pesanan->pembayaran->rekening_refund)
+                                        <div>Tujuan Refund: <span class="text-g800 font-bold">{{ $pesanan->pembayaran->rekening_refund }}</span></div>
+                                    @endif
+                                    @if($pesanan->pembayaran->alasan_batal)
+                                        <div class="text-g500 italic">Alasan: "{{ $pesanan->pembayaran->alasan_batal }}"</div>
+                                    @endif
+                                    @if($pesanan->pembayaran->catatan_refund && in_array($paymentStatus, [4, 5], true))
+                                        <div class="text-blue-700">Catatan Admin: "{{ $pesanan->pembayaran->catatan_refund }}"</div>
+                                    @endif
+                                    @if($pesanan->pembayaran->bukti_refund)
+                                        <a href="{{ asset('storage/refunds/' . $pesanan->pembayaran->bukti_refund) }}" target="_blank" class="text-primary font-bold hover:underline inline-flex items-center gap-1 mt-0.5">
+                                            <i class="fi fi-rr-document"></i> Lihat Bukti Transfer Refund
+                                        </a>
                                     @endif
                                 </div>
                             @endif
@@ -170,9 +191,22 @@
 
                             <div class="flex flex-wrap justify-end gap-2">
                                 @if ($pesanan->status_pesanan === 'dibatalkan' && $paymentStatus === 3)
-                                    <a href="https://wa.me/6285808406486?text={{ urlencode('Halo Admin Elektronik Modern, saya membatalkan pesanan ' . $pesanan->no_resi . ' dan ingin konfirmasi pengembalian dana (refund).') }}" target="_blank" rel="noopener noreferrer"
+                                    <a href="https://wa.me/6285808406486?text={{ urlencode('Halo Admin Elektronik Modern, saya membatalkan pesanan ' . $pesanan->no_resi . ' dengan tujuan refund ' . ($pesanan->pembayaran?->rekening_refund ?? '-') . '.') }}" target="_blank" rel="noopener noreferrer"
                                         class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-600 hover:text-white transition-all">
-                                        <i class="fi fi-rr-comment-alt"></i> Klaim Refund via WA
+                                        <i class="fi fi-rr-comment-alt"></i> Tanya Admin via WA
+                                    </a>
+                                @endif
+
+                                @if ($pesanan->status_pesanan === 'dibatalkan' && $paymentStatus === 4)
+                                    <form action="{{ route('customer.orders.confirmRefund', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pastikan Anda sudah mengecek bukti transfer refund dan dana benar-benar masuk ke rekening Anda.');">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-green-500 text-white shadow-sm hover:bg-green-600 transition-all cursor-pointer">
+                                            <i class="fi fi-rr-check-circle"></i> Konfirmasi Dana Masuk
+                                        </button>
+                                    </form>
+                                    <a href="https://wa.me/6285808406486?text={{ urlencode('Halo Admin, saya sudah cek bukti refund pesanan ' . $pesanan->no_resi . ' tetapi dana belum masuk ke ' . ($pesanan->pembayaran?->rekening_refund ?? 'rekening saya') . '.') }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-all">
+                                        <i class="fi fi-rr-comment-alt"></i> Dana Belum Masuk? WA
                                     </a>
                                 @endif
 
@@ -187,12 +221,12 @@
                                 @endif
 
                                 @if ($pesanan->status_pesanan === 'menunggu' && $paymentStatus !== 1)
-                                    <form action="{{ route('customer.orders.cancel', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pesanan {{ $pesanan->no_resi }} akan dibatalkan & stok dikembalikan. Jika Anda sudah terlanjur transfer, Admin akan memproses pengembalian dana (refund).');">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-all cursor-pointer">
-                                            <i class="fi fi-rr-ban"></i> Batalkan Pesanan
-                                        </button>
-                                    </form>
+                                    @php $needsRefundAccount = ($pesanan->pembayaran && !empty($pesanan->pembayaran->bukti_bayar) && $paymentStatus === 0) ? '1' : '0'; @endphp
+                                    <button type="button"
+                                        onclick="openCancelOrderModal('{{ route('customer.orders.cancel', $pesanan) }}', '{{ $pesanan->no_resi }}', '{{ $needsRefundAccount }}')"
+                                        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-all cursor-pointer">
+                                        <i class="fi fi-rr-ban"></i> Batalkan Pesanan
+                                    </button>
                                 @endif
 
                                 @if ($pesanan->status_pesanan === 'dikirim')
@@ -227,6 +261,49 @@
             @endif
         </div>
     </section>
+
+    <!-- Modal Batalkan Pesanan & Tujuan Refund -->
+    <div id="cancelOrderModal" class="hidden fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-md overflow-hidden">
+            <div class="p-6 border-b border-g100 flex justify-between items-center">
+                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
+                    <i class="fi fi-rr-ban text-red-500"></i> Batalkan Pesanan
+                </h3>
+                <button type="button" onclick="closeCancelOrderModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+                    <i class="fi fi-rr-cross-small text-lg"></i>
+                </button>
+            </div>
+            <form id="cancelOrderForm" method="POST" action="#" class="p-6">
+                @csrf
+                <div class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+                    Pesanan <strong id="cancelOrderResi" class="text-g900"></strong> akan dibatalkan dan stok produk otomatis dikembalikan.
+                    <span id="cancelRefundHint" class="block mt-1">Masukkan rekening Bank / E-Wallet tujuan agar Admin bisa mentransfer balik dana dan mengirim bukti transfernya ke Anda.</span>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div id="cancelRekeningGroup">
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Rekening / E-Wallet Tujuan Refund</label>
+                        <input id="cancel_rekening_refund" name="rekening_refund" placeholder="Contoh: BRI 0026-xxxx a.n. Budi / DANA 0858xxxx"
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Alasan Pembatalan (Opsional)</label>
+                        <textarea name="alasan_batal" rows="2" placeholder="Contoh: Salah pilih alamat pengiriman / ingin ganti varian"
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeCancelOrderModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
+                        Tutup
+                    </button>
+                    <button type="submit" class="inline-flex py-2.5 px-5 bg-red-500 text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-red-600 transition-all items-center gap-2 cursor-pointer">
+                        <i class="fi fi-rr-ban"></i> Konfirmasi Batalkan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Modal Konfirmasi Paket Diterima -->
     <div id="completeOrderModal" class="hidden fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
@@ -272,6 +349,35 @@
 
     @push('scripts')
     <script>
+        function openCancelOrderModal(actionUrl, noResi, needsRekening) {
+            document.getElementById('cancelOrderForm').action = actionUrl;
+            document.getElementById('cancelOrderResi').textContent = noResi;
+            const rekGroup = document.getElementById('cancelRekeningGroup');
+            const rekInput = document.getElementById('cancel_rekening_refund');
+            const hint = document.getElementById('cancelRefundHint');
+
+            if (needsRekening === '1') {
+                rekGroup.classList.remove('hidden');
+                rekInput.setAttribute('required', 'required');
+                hint.classList.remove('hidden');
+            } else {
+                rekGroup.classList.add('hidden');
+                rekInput.removeAttribute('required');
+                rekInput.value = '';
+                hint.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('cancelOrderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCancelOrderModal() {
+            const modal = document.getElementById('cancelOrderModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function openCompleteOrderModal(actionUrl, noResi) {
             document.getElementById('completeOrderForm').action = actionUrl;
             document.getElementById('completeOrderResi').textContent = noResi;

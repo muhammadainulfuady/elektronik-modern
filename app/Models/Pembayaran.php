@@ -15,6 +15,15 @@ class Pembayaran extends Model
         'metode_pembayaran',
         'bukti_bayar',
         'status_konfirmasi',
+        'rekening_refund',
+        'alasan_batal',
+        'bukti_refund',
+        'catatan_refund',
+        'refund_pada',
+    ];
+
+    protected $casts = [
+        'refund_pada' => 'datetime',
     ];
 
     public function pesanan(): BelongsTo

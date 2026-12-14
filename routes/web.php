@@ -91,6 +91,7 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/my-orders', [PesananController::class, 'customerOrders'])->name('customer.orders');
     Route::post('/my-orders/{pesanan}/complete', [PesananController::class, 'completeOrder'])->name('customer.orders.complete');
     Route::post('/my-orders/{pesanan}/cancel', [PesananController::class, 'cancelOrder'])->name('customer.orders.cancel');
+    Route::post('/my-orders/{pesanan}/confirm-refund', [PesananController::class, 'confirmRefundReceived'])->name('customer.orders.confirmRefund');
     Route::post('/my-orders/{pesanan}/reupload-payment', [PesananController::class, 'reuploadPayment'])->name('customer.orders.reuploadPayment');
     Route::get('/checkout', [PesananController::class, 'checkout'])->name('customer.checkout');
     Route::post('/buy-now', [PesananController::class, 'buyNow'])->name('customer.buyNow');
