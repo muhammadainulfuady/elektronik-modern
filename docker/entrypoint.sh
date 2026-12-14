@@ -38,7 +38,8 @@ if [ "$USER_COUNT" = "0" ]; then
   echo "Database masih kosong, menjalankan seeder master + demo..."
   php artisan db:seed --force
 else
-  echo "Data sudah tersedia ($USER_COUNT users), melewati seed."
+  echo "Data sudah tersedia ($USER_COUNT users), memastikan aset struk demo tersedia..."
+  php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Database\Seeders\DemoSeeder::ensureReceiptImages();'
 fi
 
 php artisan config:cache

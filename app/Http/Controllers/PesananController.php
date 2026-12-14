@@ -15,6 +15,7 @@ use App\Traits\OrderStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PesananController extends Controller
 {
@@ -63,11 +64,11 @@ class PesananController extends Controller
             'status_pesanan' => ['required', 'in:menunggu,diproses,dikirim,selesai'],
         ]);
 
-        $currentIndex = array_search($pesanan->status_pesanan, self::STATUS_FLOW);
-        $newIndex = array_search($data['status_pesanan'], self::STATUS_FLOW);
+        $currentIndex = array_search($pesanan->status_pesanan, self::STATUS_FLOW, true);
+        $newIndex = array_search($data['status_pesanan'], self::STATUS_FLOW, true);
 
         // Validasi: Status hanya boleh maju satu langkah ke depan
-        if ($newIndex !== $currentIndex + 1) {
+        if ($currentIndex === false || $newIndex === false || $newIndex !== $currentIndex + 1) {
             return redirect()
                 ->route('admin.orders.index')
                 ->with('error', 'Status hanya bisa diubah ke tahap berikutnya secara berurutan.');
@@ -132,6 +133,103 @@ class PesananController extends Controller
     }
 
     /**
+     * Customer: batalkan pesanan yang masih menunggu konfirmasi pembayaran.
+     */
+    public function cancelOrder(Pesanan $pesanan)
+    {
+        if ($pesanan->id_users !== Auth::id()) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($pesanan->status_pesanan !== 'menunggu') {
+            return back()->with('error', 'Pesanan yang sudah diproses atau dikirim tidak dapat dibatalkan.');
+        }
+
+        if ((int) ($pesanan->pembayaran?->status_konfirmasi ?? 0) === 1) {
+            return back()->with('error', 'Pembayaran sudah diverifikasi admin, pesanan tidak dapat dibatalkan.');
+        }
+
+        DB::transaction(function () use ($pesanan) {
+            $lockedOrder = Pesanan::with(['detailPesanans', 'promo'])
+                ->where('id_pesanan', $pesanan->id_pesanan)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedOrder->status_pesanan !== 'menunggu') {
+                return;
+            }
+
+            foreach ($lockedOrder->detailPesanans as $detail) {
+                Produk::where('id_produk', $detail->id_produk)->increment('stok', $detail->qty);
+            }
+
+            if ($lockedOrder->promo && $lockedOrder->promo->kode_voucher !== 'NO-VOUCHER') {
+                Promo::where('id_promo', $lockedOrder->promo->id_promo)->increment('kuota');
+            }
+
+            $lockedOrder->update(['status_pesanan' => 'dibatalkan']);
+
+            $this->notifyCustomer(
+                $lockedOrder->id_users,
+                'Pesanan Dibatalkan',
+                'Pesanan ' . $lockedOrder->no_resi . ' berhasil dibatalkan dan stok produk telah dikembalikan.'
+            );
+        });
+
+        return redirect()
+            ->route('customer.orders')
+            ->with('status', 'Pesanan ' . $pesanan->no_resi . ' berhasil dibatalkan.');
+    }
+
+    /**
+     * Customer: upload ulang bukti pembayaran jika ditolak admin.
+     */
+    public function reuploadPayment(Request $request, Pesanan $pesanan)
+    {
+        if ($pesanan->id_users !== Auth::id()) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($pesanan->status_pesanan !== 'menunggu' || !$pesanan->pembayaran || (int) $pesanan->pembayaran->status_konfirmasi !== 2) {
+            return back()->with('error', 'Upload ulang bukti pembayaran hanya tersedia untuk pesanan dengan pembayaran yang ditolak.');
+        }
+
+        $request->validate([
+            'bukti_bayar' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'bukti_bayar.required' => 'Silakan pilih file bukti pembayaran baru.',
+            'bukti_bayar.mimes' => 'Format bukti bayar harus berupa JPG, PNG, atau PDF.',
+            'bukti_bayar.max' => 'Ukuran file bukti bayar maksimal 5MB.',
+        ]);
+
+        $file = $request->file('bukti_bayar');
+        $newFilename = 'pay-' . $pesanan->id_pesanan . '-' . time() . '.' . $file->getClientOriginalExtension();
+        $file->storeAs('payments', $newFilename, 'public');
+
+        $oldFile = $pesanan->pembayaran->bukti_bayar;
+        if ($oldFile && !str_starts_with($oldFile, 'demo-bukti-')) {
+            Storage::disk('public')->delete('payments/' . $oldFile);
+        }
+
+        DB::transaction(function () use ($pesanan, $newFilename) {
+            $pesanan->pembayaran->update([
+                'bukti_bayar' => $newFilename,
+                'status_konfirmasi' => 0,
+            ]);
+
+            $this->notifyCustomer(
+                $pesanan->id_users,
+                'Bukti Bayar Diunggah Ulang',
+                'Bukti pembayaran baru untuk pesanan ' . $pesanan->no_resi . ' sedang menunggu verifikasi admin.'
+            );
+        });
+
+        return redirect()
+            ->route('customer.orders')
+            ->with('status', 'Bukti pembayaran berhasil diunggah ulang dan menunggu verifikasi admin.');
+    }
+
+    /**
      * Customer: riwayat pesanan.
      */
     public function customerOrders()
@@ -139,7 +237,7 @@ class PesananController extends Controller
         $pesanans = Pesanan::with([
                 'detailPesanans.produk:id_produk,nama_produk,gambar,harga',
                 'ekspedisi:id_ekspedisi,nama_ekspedisi,biaya_pengiriman',
-                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi',
+                'pembayaran:id_pembayaran,id_pesanan,metode_pembayaran,status_konfirmasi,bukti_bayar',
                 'promo',
             ])
             ->select('id_pesanan','id_users','id_ekspedisi','id_promo','id_alamat','no_resi','tanggal_pesan',
@@ -319,7 +417,25 @@ class PesananController extends Controller
         $promo = $appliedPromo ?: $this->defaultPromo();
         $totalBayar = max(0, $subtotal - $discount) + $ongkir;
 
-        $createdPesanan = DB::transaction(function () use ($request, $subtotal, $discount, $ongkir, $totalBayar, $orderItems, $promo, $appliedPromo) {
+        $errorMessage = null;
+        $createdPesanan = DB::transaction(function () use ($request, $subtotal, $discount, $ongkir, $totalBayar, $orderItems, $promo, $appliedPromo, &$errorMessage) {
+            foreach ($orderItems as $item) {
+                $lockedProduk = Produk::where('id_produk', $item['id_produk'])->lockForUpdate()->first();
+                if (!$lockedProduk || $lockedProduk->stok < $item['qty']) {
+                    $errorMessage = 'Stok ' . ($lockedProduk->nama_produk ?? 'produk') . ' tidak mencukupi.';
+                    return null;
+                }
+            }
+
+            $lockedPromo = null;
+            if ($appliedPromo) {
+                $lockedPromo = Promo::where('id_promo', $appliedPromo->id_promo)->lockForUpdate()->first();
+                if (!$lockedPromo || $lockedPromo->kuota <= 0) {
+                    $errorMessage = 'Kuota voucher promo telah habis.';
+                    return null;
+                }
+            }
+
             $pesanan = Pesanan::create([
                 'id_users' => Auth::id(),
                 'id_alamat' => $request->id_alamat,
@@ -350,8 +466,8 @@ class PesananController extends Controller
                 'status_konfirmasi' => 0,
             ]);
 
-            if ($appliedPromo) {
-                $appliedPromo->decrement('kuota');
+            if ($lockedPromo) {
+                $lockedPromo->decrement('kuota');
             }
 
             foreach ($orderItems as $item) {
@@ -369,6 +485,10 @@ class PesananController extends Controller
 
             return $pesanan;
         });
+
+        if ($errorMessage !== null || !$createdPesanan) {
+            return back()->with('error', $errorMessage ?? 'Pesanan tidak dapat diproses.')->withInput();
+        }
 
         $this->notifyCustomer(
             Auth::id(),
@@ -399,6 +519,12 @@ class PesananController extends Controller
                 ->with('error', 'Data pembayaran untuk pesanan ini belum tersedia.');
         }
 
+        if ($pesanan->status_pesanan === 'dibatalkan') {
+            return redirect()
+                ->route('admin.orders.index')
+                ->with('error', 'Pesanan yang sudah dibatalkan tidak dapat diverifikasi pembayarannya.');
+        }
+
         if ((int) $pesanan->pembayaran->status_konfirmasi === 1) {
             return redirect()
                 ->route('admin.orders.index')
@@ -419,7 +545,7 @@ class PesananController extends Controller
                 $this->notifyCustomer(
                     $pesanan->id_users,
                     'Pembayaran Ditolak',
-                    'Bukti pembayaran untuk pesanan ' . $pesanan->no_resi . ' ditolak. <a href="https://wa.me/6281234567890" target="_blank" class="text-primary font-bold hover:underline">Hubungi Admin via WA</a>'
+                    'Bukti pembayaran untuk pesanan ' . $pesanan->no_resi . ' ditolak. Silakan unggah ulang bukti pembayaran atau <a href="https://wa.me/6285808406486" target="_blank" class="text-primary font-bold hover:underline">Hubungi Admin via WA</a>.'
                 );
             }
         });

@@ -139,7 +139,7 @@ class ProdukController extends Controller
     public function adminIndex()
     {
         $produks   = Produk::with(['kategori' => fn($q) => $q->select('id_kategori', 'nama_kategori')])
-            ->select('id_produk', 'id_kategori', 'gambar', 'nama_produk', 'harga', 'stok')
+            ->select('id_produk', 'id_kategori', 'gambar', 'nama_produk', 'deskripsi', 'harga', 'stok')
             ->latest('id_produk')
             ->paginate(20);
 
@@ -225,6 +225,12 @@ class ProdukController extends Controller
      */
     public function destroy(Produk $produk)
     {
+        if ($produk->detailPesanans()->exists()) {
+            return redirect()
+                ->route('admin.products.index')
+                ->with('error', 'Produk tidak bisa dihapus karena sudah tercatat pada riwayat pesanan. Anda dapat mengubah stok menjadi 0.');
+        }
+
         if ($produk->gambar) {
             Storage::disk('public')->delete('products/' . $produk->gambar);
         }

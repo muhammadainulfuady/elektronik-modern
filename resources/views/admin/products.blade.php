@@ -12,19 +12,31 @@
     <div class="flex flex-col md:flex-row min-h-screen bg-g50">
         @include('partials.admin-sidebar')
 
+        @php
+            $openCreateProduct = old('_form_mode') === 'create' && $errors->any();
+            $openEditProduct = old('_form_mode') === 'edit' && $errors->any();
+        @endphp
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
-            <div class="flex justify-between items-center mb-8 pt-12 md:pt-0">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-8 pt-12 md:pt-0">
                 <h1 class="font-heading text-[24px] font-extrabold text-g900">Kelola Produk</h1>
+                <button type="button" onclick="toggleAddProductForm()"
+                    class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-bold text-[13px] shadow-sm hover:bg-primary-dark hover:-translate-y-px transition-all items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-plus"></i> Tambah Produk
+                </button>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-g100 mb-8">
-                <div class="p-6 border-b border-g100">
+            <div id="addProductCard" class="{{ $openCreateProduct ? '' : 'hidden ' }}bg-white rounded-2xl shadow-sm border border-g100 mb-8">
+                <div class="p-6 border-b border-g100 flex justify-between items-center">
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-layer-plus text-primary"></i> Tambah Produk
                     </h3>
+                    <button type="button" onclick="toggleAddProductForm(false)" class="text-xs font-bold text-g500 hover:text-g800 px-3 py-1.5 rounded-lg border border-g200 hover:bg-g50 transition-colors cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
                 <form method="POST" action="{{ route('admin.products.store') }}" enctype="multipart/form-data" class="p-6">
                     @csrf
+                    <input type="hidden" name="_form_mode" value="create">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama Produk</label>
@@ -161,9 +173,18 @@
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none text-right">
                                         <div class="flex items-center justify-end gap-2">
-                                            <a href="{{ route('admin.products.edit', $produk) }}" class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-colors" title="Edit">
-                                                <i class="fi fi-rr-edit"></i>
-                                            </a>
+                                            <button type="button"
+                                                onclick="openEditProductModal(this)"
+                                                data-update-url="{{ route('admin.products.update', $produk) }}"
+                                                data-nama="{{ $produk->nama_produk }}"
+                                                data-kategori="{{ $produk->id_kategori }}"
+                                                data-harga="{{ $produk->harga }}"
+                                                data-stok="{{ $produk->stok }}"
+                                                data-deskripsi="{{ $produk->deskripsi }}"
+                                                data-gambar="{{ $produk->gambar ? asset('storage/products/' . $produk->gambar) : '' }}"
+                                                class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg font-bold text-[12px] hover:bg-blue-600 hover:text-white transition-colors items-center gap-1.5 cursor-pointer" title="Edit">
+                                                <i class="fi fi-rr-edit"></i> Edit
+                                            </button>
                                             <form method="POST" action="{{ route('admin.products.destroy', $produk) }}" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Produk {{ $produk->nama_produk }} akan dihapus secara permanen.');" class="m-0">
                                                 @csrf
                                                 @method('DELETE')
@@ -194,6 +215,128 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Edit Produk langsung di halaman -->
+    <div id="editProductModal" class="{{ $openEditProduct ? 'flex' : 'hidden' }} fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-g100 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
+                    <i class="fi fi-rr-edit text-primary"></i> Edit Produk
+                </h3>
+                <button type="button" onclick="closeEditProductModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+                    <i class="fi fi-rr-cross-small text-lg"></i>
+                </button>
+            </div>
+            <form id="editProductForm" method="POST" action="{{ $openEditProduct ? old('_edit_update_url', '#') : '#' }}" enctype="multipart/form-data" class="p-6">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="_form_mode" value="edit">
+                <input type="hidden" name="_edit_update_url" id="edit_update_url" value="{{ $openEditProduct ? old('_edit_update_url') : '' }}">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama Produk</label>
+                        <input id="edit_nama_produk" name="nama_produk" value="{{ $openEditProduct ? old('nama_produk') : '' }}" required
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Kategori</label>
+                        <select id="edit_id_kategori" name="id_kategori" required
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 cursor-pointer">
+                            <option value="">Pilih kategori</option>
+                            @foreach ($kategoris as $kategori)
+                                <option value="{{ $kategori->id_kategori }}" @selected($openEditProduct && old('id_kategori') == $kategori->id_kategori)>
+                                    {{ $kategori->nama_kategori }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Harga</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-[13px] font-bold text-g500">Rp</div>
+                            <input id="edit_harga" type="number" name="harga" min="0" value="{{ $openEditProduct ? old('harga') : '' }}" required
+                                class="w-full py-2.5 pl-9 pr-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Stok</label>
+                        <input id="edit_stok" type="number" name="stok" min="0" value="{{ $openEditProduct ? old('stok') : '' }}" required
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Gambar Baru (Opsional)</label>
+                        <input type="file" name="gambar" accept="image/*"
+                            class="w-full py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[12px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[11px] file:font-bold file:bg-primary/10 file:text-primary">
+                    </div>
+                </div>
+
+                <div id="editProductImgPreviewWrap" class="hidden mb-4 flex items-center gap-3 p-3 rounded-xl bg-g50 border border-g200">
+                    <img id="editProductImgPreview" src="" alt="Preview Produk" class="w-12 h-12 rounded-lg object-contain bg-white border border-g100 p-1">
+                    <span class="text-xs font-semibold text-g600">Gambar produk saat ini (kosongkan upload jika tidak ingin mengganti)</span>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Deskripsi</label>
+                    <textarea id="edit_deskripsi" name="deskripsi" rows="3" required
+                        class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">{{ $openEditProduct ? old('deskripsi') : '' }}</textarea>
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeEditProductModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-primary-dark transition-all items-center gap-2 cursor-pointer">
+                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        function toggleAddProductForm(forceState) {
+            const card = document.getElementById('addProductCard');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
+            card.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openEditProductModal(btn) {
+            const form = document.getElementById('editProductForm');
+            form.action = btn.dataset.updateUrl;
+            document.getElementById('edit_update_url').value = btn.dataset.updateUrl;
+            document.getElementById('edit_nama_produk').value = btn.dataset.nama || '';
+            document.getElementById('edit_id_kategori').value = btn.dataset.kategori || '';
+            document.getElementById('edit_harga').value = btn.dataset.harga || 0;
+            document.getElementById('edit_stok').value = btn.dataset.stok || 0;
+            document.getElementById('edit_deskripsi').value = btn.dataset.deskripsi || '';
+
+            const imgWrap = document.getElementById('editProductImgPreviewWrap');
+            const imgEl = document.getElementById('editProductImgPreview');
+            if (btn.dataset.gambar) {
+                imgEl.src = btn.dataset.gambar;
+                imgWrap.classList.remove('hidden');
+            } else {
+                imgWrap.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('editProductModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditProductModal() {
+            const modal = document.getElementById('editProductModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+    @endpush
 @endsection
 
 @section('footer')

@@ -29,26 +29,30 @@
             @forelse ($pesanans as $pesanan)
                 @php
                     $statusClass = match ($pesanan->status_pesanan) {
-                        'menunggu' => 'bg-orange-50 text-orange-600 border-orange-200',
-                        'diproses' => 'bg-blue-50 text-blue-600 border-blue-200',
-                        'dikirim'  => 'bg-purple-50 text-purple-600 border-purple-200',
-                        'selesai'  => 'bg-green-50 text-green-600 border-green-200',
-                        default    => 'bg-g100 text-g600 border-g200',
+                        'menunggu'   => 'bg-orange-50 text-orange-600 border-orange-200',
+                        'diproses'   => 'bg-blue-50 text-blue-600 border-blue-200',
+                        'dikirim'    => 'bg-purple-50 text-purple-600 border-purple-200',
+                        'selesai'    => 'bg-green-50 text-green-600 border-green-200',
+                        'dibatalkan' => 'bg-red-50 text-red-600 border-red-200',
+                        default      => 'bg-g100 text-g600 border-g200',
                     };
                     $statusIcon = match ($pesanan->status_pesanan) {
-                        'menunggu' => 'fi-rr-time-clock',
-                        'diproses' => 'fi-rr-settings',
-                        'dikirim'  => 'fi-rr-truck-side',
-                        'selesai'  => 'fi-rr-check-circle',
-                        default    => 'fi-rr-info',
+                        'menunggu'   => 'fi-rr-time-clock',
+                        'diproses'   => 'fi-rr-settings',
+                        'dikirim'    => 'fi-rr-truck-side',
+                        'selesai'    => 'fi-rr-check-circle',
+                        'dibatalkan' => 'fi-rr-cross-circle',
+                        default      => 'fi-rr-info',
                     };
                     $statusLabel = match ($pesanan->status_pesanan) {
-                        'menunggu' => 'Menunggu',
-                        'diproses' => 'Diproses',
-                        'dikirim'  => 'Dikirim',
-                        'selesai'  => 'Selesai',
-                        default    => ucfirst($pesanan->status_pesanan),
+                        'menunggu'   => 'Menunggu',
+                        'diproses'   => 'Diproses',
+                        'dikirim'    => 'Dikirim',
+                        'selesai'    => 'Selesai',
+                        'dibatalkan' => 'Dibatalkan',
+                        default      => ucfirst($pesanan->status_pesanan),
                     };
+                    $paymentStatus = (int) ($pesanan->pembayaran?->status_konfirmasi ?? 0);
                 @endphp
                 <div class="bg-white rounded-2xl shadow-sm border border-g100 overflow-hidden transition-all hover:shadow-card group">
                     <div class="flex items-center justify-between py-4 px-6 border-b border-g100 flex-wrap gap-3 bg-white">
@@ -131,15 +135,48 @@
                         <div class="text-right">
                             <div class="text-xs font-bold text-g500 uppercase tracking-widest mb-1">Total Bayar</div>
                             <div class="font-heading text-xl font-extrabold text-primary mb-2">Rp {{ number_format($pesanan->total_bayar, 0, ',', '.') }}</div>
-                            
-                            @if ($pesanan->status_pesanan === 'dikirim')
-                                <form action="{{ route('customer.orders.complete', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmCompleteOrder(this);">
-                                    @csrf
-                                    <button type="submit" class="inline-flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-[13px] bg-green-500 text-white shadow-sm hover:bg-green-600 transition-all">
-                                        <i class="fi fi-rr-check-circle"></i> Pesanan Selesai
-                                    </button>
-                                </form>
+
+                            @if($pesanan->pembayaran && $pesanan->status_pesanan !== 'dibatalkan')
+                                <div class="mb-2">
+                                    @if($paymentStatus === 1)
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-600 bg-green-50 border border-green-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-check"></i> Pembayaran Terverifikasi</span>
+                                    @elseif($paymentStatus === 2)
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-cross-small"></i> Bukti Pembayaran Ditolak</span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 py-1 px-2.5 rounded-full"><i class="fi fi-rr-time-fast"></i> Menunggu Verifikasi Bayar</span>
+                                    @endif
+                                </div>
                             @endif
+
+                            <div class="flex flex-wrap justify-end gap-2">
+                                @if ($pesanan->status_pesanan === 'menunggu' && $paymentStatus === 2)
+                                    <form action="{{ route('customer.orders.reuploadPayment', $pesanan) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-2">
+                                        @csrf
+                                        <input type="file" name="bukti_bayar" accept="image/*,.pdf" required onchange="this.form.submit()" class="hidden" id="reupload-{{ $pesanan->id_pesanan }}">
+                                        <button type="button" onclick="document.getElementById('reupload-{{ $pesanan->id_pesanan }}').click()" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-primary text-white shadow-sm hover:bg-primary-dark transition-all cursor-pointer">
+                                            <i class="fi fi-rr-cloud-upload"></i> Upload Ulang Bukti
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @if ($pesanan->status_pesanan === 'menunggu' && $paymentStatus !== 1)
+                                    <form action="{{ route('customer.orders.cancel', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Pesanan {{ $pesanan->no_resi }} akan dibatalkan dan stok produk akan dikembalikan.');">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-[12px] bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-all cursor-pointer">
+                                            <i class="fi fi-rr-ban"></i> Batalkan Pesanan
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @if ($pesanan->status_pesanan === 'dikirim')
+                                    <form action="{{ route('customer.orders.complete', $pesanan) }}" method="POST" onsubmit="event.preventDefault(); window.confirmCompleteOrder(this);">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-[13px] bg-green-500 text-white shadow-sm hover:bg-green-600 transition-all cursor-pointer">
+                                            <i class="fi fi-rr-check-circle"></i> Pesanan Selesai
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </div>

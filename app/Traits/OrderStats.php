@@ -27,11 +27,12 @@ trait OrderStats
     public function mapStatusCounts($statusCounts)
     {
         return [
-            'menunggu' => $statusCounts->get('menunggu', 0),
-            'diproses' => $statusCounts->get('diproses', 0),
-            'dikirim'  => $statusCounts->get('dikirim', 0),
-            'selesai'  => $statusCounts->get('selesai', 0),
-            'total'    => $statusCounts->sum(),
+            'menunggu'   => $statusCounts->get('menunggu', 0),
+            'diproses'   => $statusCounts->get('diproses', 0),
+            'dikirim'    => $statusCounts->get('dikirim', 0),
+            'selesai'    => $statusCounts->get('selesai', 0),
+            'dibatalkan' => $statusCounts->get('dibatalkan', 0),
+            'total'      => $statusCounts->sum(),
         ];
     }
 }

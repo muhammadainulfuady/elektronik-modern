@@ -12,54 +12,65 @@
     <div class="flex flex-col md:flex-row min-h-screen bg-g50">
         @include('partials.admin-sidebar')
 
+        @php
+            $openCreatePromo = old('_form_mode') === 'create' && $errors->any();
+        @endphp
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
-            <div class="flex justify-between items-center mb-8 pt-12 md:pt-0">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-8 pt-12 md:pt-0">
                 <h1 class="font-heading text-[24px] font-extrabold text-g900">Kelola Promo</h1>
+                <button type="button" onclick="toggleAddPromoForm()"
+                    class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-bold text-[13px] shadow-sm hover:bg-primary-dark hover:-translate-y-px transition-all items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-plus"></i> Tambah Promo
+                </button>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-g100 mb-8">
-                <div class="p-6 border-b border-g100">
+            <div id="addPromoCard" class="{{ $openCreatePromo ? '' : 'hidden ' }}bg-white rounded-2xl shadow-sm border border-g100 mb-8">
+                <div class="p-6 border-b border-g100 flex justify-between items-center">
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-badge-percent text-primary"></i> Tambah Promo
                     </h3>
+                    <button type="button" onclick="toggleAddPromoForm(false)" class="text-xs font-bold text-g500 hover:text-g800 px-3 py-1.5 rounded-lg border border-g200 hover:bg-g50 transition-colors cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
                 <form method="POST" action="{{ route('admin.promos.store') }}" class="p-6">
                     @csrf
+                    <input type="hidden" name="_form_mode" value="create">
                     <div class="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_1fr] gap-4 mb-4">
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Kode Voucher</label>
-                            <input name="kode_voucher" value="{{ old('kode_voucher') }}" required placeholder="HEMAT50"
+                            <input name="kode_voucher" value="{{ $openCreatePromo ? old('kode_voucher') : '' }}" required placeholder="HEMAT50"
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-bold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 uppercase placeholder:normal-case">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Tipe Diskon</label>
                             <select name="tipe_diskon" required
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 cursor-pointer">
-                                <option value="persen" @selected(old('tipe_diskon') === 'persen')>Persen (%)</option>
-                                <option value="nominal" @selected(old('tipe_diskon') === 'nominal')>Nominal (Rp)</option>
+                                <option value="persen" @selected($openCreatePromo && old('tipe_diskon') === 'persen')>Persen (%)</option>
+                                <option value="nominal" @selected($openCreatePromo && old('tipe_diskon') === 'nominal')>Nominal (Rp)</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nilai Diskon</label>
-                            <input type="number" name="nilai_diskon" min="1" value="{{ old('nilai_diskon') }}" required
+                            <input type="number" name="nilai_diskon" min="1" value="{{ $openCreatePromo ? old('nilai_diskon') : '' }}" required
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Kuota</label>
-                            <input type="number" name="kuota" min="0" value="{{ old('kuota', 10) }}" required
+                            <input type="number" name="kuota" min="0" value="{{ $openCreatePromo ? old('kuota', 10) : 10 }}" required
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4 items-end">
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Tanggal Mulai</label>
-                            <input type="datetime-local" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}" required
+                            <input type="datetime-local" name="tanggal_mulai" value="{{ $openCreatePromo ? old('tanggal_mulai') : '' }}" required
                                 min="{{ now()->format('Y-m-d\TH:i') }}"
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Tanggal Berakhir</label>
-                            <input type="datetime-local" name="tanggal_berakhir" value="{{ old('tanggal_berakhir') }}"
+                            <input type="datetime-local" name="tanggal_berakhir" value="{{ $openCreatePromo ? old('tanggal_berakhir') : '' }}"
                                 required min="{{ now()->format('Y-m-d\TH:i') }}"
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
@@ -92,6 +103,7 @@
                         <tbody>
                             @forelse ($promos as $promo)
                                 @php
+                                    $isEditingRow = old('_form_mode') === 'edit_' . $promo->id_promo;
                                     $mulai = \Illuminate\Support\Carbon::parse($promo->tanggal_mulai);
                                     $akhir = \Illuminate\Support\Carbon::parse($promo->tanggal_berakhir);
                                     $aktif = $promo->kuota > 0 &&
@@ -102,38 +114,38 @@
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <form id="promo-{{ $promo->id_promo }}" method="POST" action="{{ route('admin.promos.update', $promo) }}" class="m-0">
                                             @csrf @method('PUT')
+                                            <input type="hidden" name="_form_mode" value="edit_{{ $promo->id_promo }}">
                                         </form>
                                         <input form="promo-{{ $promo->id_promo }}" name="kode_voucher"
-                                            value="{{ old('kode_voucher', $promo->kode_voucher) }}" required
+                                            value="{{ $isEditingRow ? old('kode_voucher', $promo->kode_voucher) : $promo->kode_voucher }}" required
                                             class="w-full min-w-[120px] py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-bold text-g900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 uppercase">
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <div class="flex gap-2">
                                             <select form="promo-{{ $promo->id_promo }}" name="tipe_diskon" required
                                                 class="py-2 px-2 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
-                                                <option value="persen" @selected(old('tipe_diskon', $promo->tipe_diskon) === 'persen')>%</option>
-                                                <option value="nominal" @selected(old('tipe_diskon', $promo->tipe_diskon) === 'nominal')>Rp</option>
+                                                @php $rowTipe = $isEditingRow ? old('tipe_diskon', $promo->tipe_diskon) : $promo->tipe_diskon; @endphp
+                                                <option value="persen" @selected($rowTipe === 'persen')>%</option>
+                                                <option value="nominal" @selected($rowTipe === 'nominal')>Rp</option>
                                             </select>
                                             <input form="promo-{{ $promo->id_promo }}" type="number" name="nilai_diskon" min="1"
-                                                value="{{ old('nilai_diskon', $promo->nilai_diskon) }}" required
+                                                value="{{ $isEditingRow ? old('nilai_diskon', $promo->nilai_diskon) : $promo->nilai_diskon }}" required
                                                 class="w-[100px] py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-bold text-g900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
                                         </div>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <div class="flex flex-col gap-2">
                                             <input type="datetime-local" name="tanggal_mulai" form="promo-{{ $promo->id_promo }}"
-                                                value="{{ old('tanggal_mulai', $mulai->format('Y-m-d\TH:i')) }}" required
-                                                min="{{ now()->format('Y-m-d\TH:i') }}"
+                                                value="{{ $isEditingRow ? old('tanggal_mulai', $mulai->format('Y-m-d\TH:i')) : $mulai->format('Y-m-d\TH:i') }}" required
                                                 class="w-full py-1.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[11px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
                                             <input type="datetime-local" name="tanggal_berakhir" form="promo-{{ $promo->id_promo }}"
-                                                value="{{ old('tanggal_berakhir', $akhir->format('Y-m-d\TH:i')) }}" required
-                                                min="{{ now()->format('Y-m-d\TH:i') }}"
+                                                value="{{ $isEditingRow ? old('tanggal_berakhir', $akhir->format('Y-m-d\TH:i')) : $akhir->format('Y-m-d\TH:i') }}" required
                                                 class="w-full py-1.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[11px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
                                         </div>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <input form="promo-{{ $promo->id_promo }}" type="number" name="kuota" min="0"
-                                            value="{{ old('kuota', $promo->kuota) }}" required
+                                            value="{{ $isEditingRow ? old('kuota', $promo->kuota) : $promo->kuota }}" required
                                             class="w-[80px] py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-bold text-g900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 text-center">
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
@@ -169,4 +181,15 @@
             </div>
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        function toggleAddPromoForm(forceState) {
+            const card = document.getElementById('addPromoCard');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
+            card.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+    @endpush
 @endsection

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Promo;
 use App\Models\Notifikasi;
+use App\Models\Pesanan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,9 @@ class PromoController extends Controller
 {
     public function index()
     {
-        $promos = Promo::orderByDesc('tanggal_mulai')->get();
+        $promos = Promo::where('kode_voucher', '!=', 'NO-VOUCHER')
+            ->orderByDesc('tanggal_mulai')
+            ->get();
 
         return view('admin.promos', compact('promos'));
     }
@@ -51,6 +54,12 @@ class PromoController extends Controller
 
     public function destroy(Promo $promo)
     {
+        if (Pesanan::where('id_promo', $promo->id_promo)->exists()) {
+            return redirect()
+                ->route('admin.promos.index')
+                ->with('error', 'Promo tidak bisa dihapus karena sudah pernah dipakai pada pesanan.');
+        }
+
         $promo->delete();
 
         return redirect()
@@ -60,6 +69,16 @@ class PromoController extends Controller
 
     private function validatedData(Request $request, ?Promo $promo = null): array
     {
+        $nilaiRules = ['required', 'integer', 'min:1'];
+        if ($request->input('tipe_diskon') === 'persen') {
+            $nilaiRules[] = 'max:100';
+        }
+
+        $startRules = ['required', 'date'];
+        if ($promo === null) {
+            $startRules[] = 'after_or_equal:today';
+        }
+
         return $request->validate([
             'kode_voucher' => [
                 'required',
@@ -68,11 +87,12 @@ class PromoController extends Controller
                 Rule::unique('promos', 'kode_voucher')->ignore($promo?->id_promo, 'id_promo'),
             ],
             'tipe_diskon' => ['required', 'in:persen,nominal'],
-            'nilai_diskon' => ['required', 'integer', 'min:1'],
+            'nilai_diskon' => $nilaiRules,
             'kuota' => ['required', 'integer', 'min:0'],
-            'tanggal_mulai' => ['required', 'date', 'after_or_equal:today'],
+            'tanggal_mulai' => $startRules,
             'tanggal_berakhir' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
         ], [
+            'nilai_diskon.max' => 'Diskon persentase maksimal 100%.',
             'tanggal_mulai.after_or_equal' => 'Tanggal mulai tidak boleh di masa lalu.',
             'tanggal_berakhir.after_or_equal' => 'Tanggal berakhir harus setelah atau sama dengan tanggal mulai.',
         ]);

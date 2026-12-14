@@ -11,7 +11,11 @@
 
 @section('content')
     <section class="py-8 md:py-[72px] bg-g50 min-h-screen px-4 md:px-8">
-        <div class="max-w-[1280px] mx-auto" id="checkoutPageContainer">
+        @php
+            $initialOngkir = (int) ($ekspedisis->first()->biaya_pengiriman ?? 0);
+            $netSubtotal = max(0, $subtotal - $discount);
+        @endphp
+        <div class="max-w-[1280px] mx-auto" id="checkoutPageContainer" data-base-subtotal="{{ $netSubtotal }}">
             <div class="flex items-center gap-1.5 mb-6 text-[13px]">
                 <a href="{{ route('index') }}" class="text-g500 hover:text-primary transition-colors flex items-center gap-1.5"><i class="fi fi-rr-home"></i> Beranda</a> 
                 <i class="fi fi-rr-angle-small-right text-g400"></i> 
@@ -125,7 +129,7 @@
                                     <div class="text-[28px] text-primary flex items-center justify-center bg-white w-12 h-12 rounded-full shadow-sm"><i class="fi fi-rr-bank"></i></div>
                                     <div>
                                         <div class="font-bold text-[14px] text-g800 mb-0.5">Transfer Bank</div>
-                                        <div class="text-[11px] font-medium text-g500 uppercase tracking-wider">BCA · BRI · BNI · Mandiri</div>
+                                        <div class="text-[11px] font-medium text-g500 uppercase tracking-wider">Bank BRI</div>
                                     </div>
                                 </label>
                                 <label class="pay-opt flex items-center gap-3.5 p-4 bg-white rounded-xl cursor-pointer border-[1.5px] border-g200 transition-all hover:border-g300" onclick="selectPay(this, 'ewallet')">
@@ -140,13 +144,13 @@
                             
                             <div id="bankDetail" class="mt-4 bg-primary-light/50 border border-primary/20 rounded-xl p-5 border-l-4 border-l-primary">
                                 <div class="font-bold text-primary mb-2 flex items-center gap-2"><i class="fi fi-rr-document"></i> Detail Transfer Bank:</div>
-                                <div class="text-[14px] text-g800 mb-1"><strong>Bank BCA</strong> – No. Rek: <strong class="text-primary font-heading text-lg ml-1 tracking-wider">1234-5678-90</strong></div>
+                                <div class="text-[14px] text-g800 mb-1"><strong>Bank BRI</strong> – No. Rek: <strong class="text-primary font-heading text-lg ml-1 tracking-wider">0026-0102-3456-531</strong></div>
                                 <div class="text-[13px] font-medium text-g500">a.n. Elektronik Modern Store</div>
                             </div>
 
                             <div id="ewalletDetail" class="mt-4 bg-green-50 border border-green-200 rounded-xl p-5 border-l-4 border-l-green-500 hidden">
                                 <div class="font-bold text-green-700 mb-2 flex items-center gap-2"><i class="fi fi-rr-smartphone"></i> Detail E-Wallet:</div>
-                                <div class="text-[14px] text-g800 mb-1"><strong>DANA / ShopeePay</strong> – No. HP: <strong class="text-green-600 font-heading text-lg ml-1 tracking-wider">0812-3456-7890</strong></div>
+                                <div class="text-[14px] text-g800 mb-1"><strong>DANA / ShopeePay</strong> – No. HP: <strong class="text-green-600 font-heading text-lg ml-1 tracking-wider">0858-0840-6486</strong></div>
                                 <div class="text-[13px] font-medium text-g500">a.n. Elektronik Modern Admin</div>
                             </div>
 
@@ -188,7 +192,7 @@
 
                             <div class="flex justify-between items-center text-sm">
                                 <span class="text-g500 font-medium">Ongkos Kirim</span>
-                                <span class="font-bold text-g800" id="shippingCost">Rp 0</span>
+                                <span class="font-bold text-g800" id="shippingCost">Rp {{ number_format($initialOngkir, 0, ',', '.') }}</span>
                             </div>
                         </div>
 
@@ -202,7 +206,7 @@
 
                         <div class="flex justify-between items-center mt-8 pt-6 border-t-2 border-dashed border-g100">
                             <span class="text-base font-bold text-g900">Total Pembayaran</span>
-                            <span class="font-heading text-2xl font-extrabold text-primary" id="totalPayment">Rp {{ number_format(max(0, $subtotal - $discount), 0, ',', '.') }}</span>
+                            <span class="font-heading text-2xl font-extrabold text-primary" id="totalPayment">Rp {{ number_format($netSubtotal + $initialOngkir, 0, ',', '.') }}</span>
                         </div>
 
                         <!-- Place Order Button linked to #checkoutForm -->
@@ -221,7 +225,10 @@
 
     @push('scripts')
     <script>
-        const baseSubtotal = {{ max(0, $subtotal - $discount) }};
+        function getBaseSubtotal() {
+            const container = document.getElementById('checkoutPageContainer');
+            return parseInt(container?.dataset?.baseSubtotal ?? '0', 10) || 0;
+        }
         
         function formatRupiah(amount) {
             return 'Rp ' + amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -230,10 +237,8 @@
         function calculateTotal() {
             const selectedEkspedisi = document.querySelector('input[name="id_ekspedisi"]:checked');
             if (selectedEkspedisi) {
-                const ongkir = parseInt(selectedEkspedisi.getAttribute('data-biaya')) || 0;
-                const currentSubtotal = parseInt(document.getElementById('totalPayment').textContent.replace(/[^\d]/g, '')) || baseSubtotal;
-                // We actually need the base subtotal from server to be accurate after discount
-                const total = baseSubtotal + ongkir;
+                const ongkir = parseInt(selectedEkspedisi.getAttribute('data-biaya'), 10) || 0;
+                const total = getBaseSubtotal() + ongkir;
                 
                 document.getElementById('shippingCost').textContent = formatRupiah(ongkir);
                 const totalEl = document.getElementById('totalPayment');
@@ -302,6 +307,7 @@
 
                 const newContent = doc.getElementById('checkoutPageContainer');
                 if (newContent) {
+                    container.dataset.baseSubtotal = newContent.dataset.baseSubtotal || container.dataset.baseSubtotal;
                     container.innerHTML = newContent.innerHTML;
                     
                     // Trigger SweetAlert based on redirected session data in the new HTML

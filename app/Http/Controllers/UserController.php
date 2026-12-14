@@ -155,11 +155,15 @@ class UserController extends Controller
 
     public function editUser(User $user)
     {
+        abort_unless($user->role === 'customer', 403);
+
         return view('admin.users-edit', compact('user'));
     }
 
     public function updateUser(Request $request, User $user)
     {
+        abort_unless($user->role === 'customer', 403);
+
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:50'],
             'email' => ['required', 'email', 'max:50', 'unique:users,email,' . $user->id_users . ',id_users'],
@@ -180,6 +184,8 @@ class UserController extends Controller
 
     public function destroyUser(User $user)
     {
+        abort_unless($user->role === 'customer', 403);
+
         $user->delete();
         return redirect()->route('admin.users.index')->with('status', 'Customer berhasil dihapus!');
     }

@@ -12,23 +12,34 @@
     <div class="flex flex-col md:flex-row min-h-screen bg-g50">
         @include('partials.admin-sidebar')
 
+        @php
+            $openCreateCategory = old('_form_mode') === 'create' && $errors->any();
+        @endphp
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
-            <div class="flex justify-between items-center mb-8 pt-12 md:pt-0">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-8 pt-12 md:pt-0">
                 <h1 class="font-heading text-[24px] font-extrabold text-g900">Kelola Kategori</h1>
+                <button type="button" onclick="toggleAddCategoryForm()"
+                    class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-bold text-[13px] shadow-sm hover:bg-primary-dark hover:-translate-y-px transition-all items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-plus"></i> Tambah Kategori
+                </button>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-g100 mb-8">
-                <div class="p-6 border-b border-g100">
+            <div id="addCategoryCard" class="{{ $openCreateCategory ? '' : 'hidden ' }}bg-white rounded-2xl shadow-sm border border-g100 mb-8">
+                <div class="p-6 border-b border-g100 flex justify-between items-center">
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-layer-plus text-primary"></i> Tambah Kategori
                     </h3>
+                    <button type="button" onclick="toggleAddCategoryForm(false)" class="text-xs font-bold text-g500 hover:text-g800 px-3 py-1.5 rounded-lg border border-g200 hover:bg-g50 transition-colors cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
                 <form method="POST" action="{{ route('admin.categories.store') }}" enctype="multipart/form-data" class="p-6">
                     @csrf
+                    <input type="hidden" name="_form_mode" value="create">
                     <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4 items-end">
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama Kategori</label>
-                            <input name="nama_kategori" value="{{ old('nama_kategori') }}" required
+                            <input name="nama_kategori" value="{{ $openCreateCategory ? old('nama_kategori') : '' }}" required
                                 class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                         <div>
@@ -70,7 +81,8 @@
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <form id="category-{{ $kategori->id_kategori }}" method="POST" action="{{ route('admin.categories.update', $kategori) }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2 m-0">
                                             @csrf @method('PUT')
-                                            <input name="nama_kategori" value="{{ old('nama_kategori', $kategori->nama_kategori) }}" required
+                                            <input type="hidden" name="_form_mode" value="edit_{{ $kategori->id_kategori }}">
+                                            <input name="nama_kategori" value="{{ old('_form_mode') === 'edit_' . $kategori->id_kategori ? old('nama_kategori', $kategori->nama_kategori) : $kategori->nama_kategori }}" required
                                                 class="w-full py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
                                             <input type="file" name="ikon_kategori" accept="image/*,.svg"
                                                 class="w-full py-1.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[11px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
@@ -126,4 +138,15 @@
             </div>
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        function toggleAddCategoryForm(forceState) {
+            const card = document.getElementById('addCategoryCard');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
+            card.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+    @endpush
 @endsection

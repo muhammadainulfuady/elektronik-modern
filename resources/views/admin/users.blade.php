@@ -12,9 +12,17 @@
     <div class="flex flex-col md:flex-row min-h-screen bg-g50">
         @include('partials.admin-sidebar')
 
+        @php
+            $openCreateUser = old('_form_mode') === 'create' && $errors->any();
+            $openEditUser = old('_form_mode') === 'edit' && $errors->any();
+        @endphp
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
-            <div class="flex justify-between items-center mb-8 pt-12 md:pt-0">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-8 pt-12 md:pt-0">
                 <h1 class="font-heading text-[24px] font-extrabold text-g900">Kelola Customer</h1>
+                <button type="button" onclick="toggleAddUserForm()"
+                    class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-bold text-[13px] shadow-sm hover:bg-primary-dark hover:-translate-y-px transition-all items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-plus"></i> Tambah Customer
+                </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
@@ -41,22 +49,26 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-g100 mb-8">
-                <div class="p-6 border-b border-g100">
+            <div id="addUserCard" class="{{ $openCreateUser ? '' : 'hidden ' }}bg-white rounded-2xl shadow-sm border border-g100 mb-8">
+                <div class="p-6 border-b border-g100 flex justify-between items-center">
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-user-add text-primary"></i> Tambah Customer
                     </h3>
+                    <button type="button" onclick="toggleAddUserForm(false)" class="text-xs font-bold text-g500 hover:text-g800 px-3 py-1.5 rounded-lg border border-g200 hover:bg-g50 transition-colors cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
                 <form method="POST" action="{{ route('admin.users.store') }}" class="p-6">
                     @csrf
+                    <input type="hidden" name="_form_mode" value="create">
                     <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-end">
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama</label>
-                            <input name="nama" required class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                            <input name="nama" value="{{ $openCreateUser ? old('nama') : '' }}" required class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Email</label>
-                            <input type="email" name="email" required class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                            <input type="email" name="email" value="{{ $openCreateUser ? old('email') : '' }}" required class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Password</label>
@@ -118,9 +130,14 @@
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none text-right">
                                         <div class="flex items-center justify-end gap-2">
-                                            <a href="{{ route('admin.users.edit', $user) }}" class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg font-bold text-[12px] hover:bg-blue-600 hover:text-white transition-colors items-center gap-1.5">
+                                            <button type="button"
+                                                onclick="openEditUserModal(this)"
+                                                data-update-url="{{ route('admin.users.update', $user) }}"
+                                                data-nama="{{ $user->nama }}"
+                                                data-email="{{ $user->email }}"
+                                                class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg font-bold text-[12px] hover:bg-blue-600 hover:text-white transition-colors items-center gap-1.5 cursor-pointer">
                                                 <i class="fi fi-rr-edit"></i> Edit
-                                            </a>
+                                            </button>
                                             <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Customer {{ $user->nama }} akan dihapus secara permanen beserta seluruh riwayat pesanannya.');" class="m-0">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="inline-flex py-1.5 px-3 bg-red-50 text-red-600 border border-red-100 rounded-lg font-bold text-[12px] hover:bg-red-600 hover:text-white transition-colors items-center gap-1.5">
@@ -150,6 +167,84 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Edit Customer langsung di halaman -->
+    <div id="editUserModal" class="{{ $openEditUser ? 'flex' : 'hidden' }} fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-lg overflow-hidden">
+            <div class="p-6 border-b border-g100 flex justify-between items-center">
+                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
+                    <i class="fi fi-rr-edit text-primary"></i> Edit Customer
+                </h3>
+                <button type="button" onclick="closeEditUserModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+                    <i class="fi fi-rr-cross-small text-lg"></i>
+                </button>
+            </div>
+            <form id="editUserForm" method="POST" action="{{ $openEditUser ? old('_edit_update_url', '#') : '#' }}" class="p-6">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="_form_mode" value="edit">
+                <input type="hidden" name="_edit_update_url" id="edit_user_update_url" value="{{ $openEditUser ? old('_edit_update_url') : '' }}">
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama</label>
+                        <input id="edit_user_nama" name="nama" value="{{ $openEditUser ? old('nama') : '' }}" required
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Email</label>
+                        <input id="edit_user_email" type="email" name="email" value="{{ $openEditUser ? old('email') : '' }}" required
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Password Baru (Opsional)</label>
+                        <input id="edit_user_password" type="password" name="password"
+                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
+                        <div class="text-[11px] text-g500 mt-1.5 font-medium flex items-center gap-1"><i class="fi fi-rr-info text-primary"></i> Kosongkan jika tidak ingin mengubah password.</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeEditUserModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-primary-dark transition-all items-center gap-2 cursor-pointer">
+                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        function toggleAddUserForm(forceState) {
+            const card = document.getElementById('addUserCard');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
+            card.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openEditUserModal(btn) {
+            const form = document.getElementById('editUserForm');
+            form.action = btn.dataset.updateUrl;
+            document.getElementById('edit_user_update_url').value = btn.dataset.updateUrl;
+            document.getElementById('edit_user_nama').value = btn.dataset.nama || '';
+            document.getElementById('edit_user_email').value = btn.dataset.email || '';
+            document.getElementById('edit_user_password').value = '';
+
+            const modal = document.getElementById('editUserModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditUserModal() {
+            const modal = document.getElementById('editUserModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+    @endpush
 @endsection
 
 @section('footer')

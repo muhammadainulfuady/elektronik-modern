@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 class DemoSeeder extends Seeder
 {
     /**
-     * Fallback 1x1 PNG bytes used if demo receipt image is missing on disk.
+     * Fallback 1x1 PNG bytes used only if GD extension is unavailable.
      */
     private const FALLBACK_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
@@ -37,7 +37,7 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        $this->ensureReceiptImages();
+        self::ensureReceiptImages();
         $this->resetTransactionalTables();
 
         $customerMain = $customers->first();
@@ -59,13 +59,121 @@ class DemoSeeder extends Seeder
         $this->seedNotifications($customerMain->id_users, $customerAlt->id_users);
     }
 
-    private function ensureReceiptImages(): void
+    public static function ensureReceiptImages(bool $force = false): void
     {
-        foreach (['payments/demo-bukti-transfer.png', 'payments/demo-bukti-ewallet.png'] as $path) {
-            if (!Storage::disk('public')->exists($path)) {
-                Storage::disk('public')->put($path, base64_decode(self::FALLBACK_PNG_BASE64));
+        $specs = [
+            'payments/demo-bukti-transfer.png' => [
+                'headerBg' => [20, 72, 168],
+                'accent' => [26, 92, 255],
+                'badgeBg' => [220, 252, 231],
+                'badgeText' => [21, 128, 61],
+                'bank' => 'BANK BRI - BUKTI TRANSFER ATM / BRIMO',
+                'status' => 'TRANSAKSI BERHASIL',
+                'lines' => [
+                    ['Tanggal', '02 Mei 2026, 14:22:18 WIB'],
+                    ['No. Referensi', 'BRI-889204192831'],
+                    ['Rekening Tujuan', '0026-0102-3456-531 (Bank BRI)'],
+                    ['Penerima', 'Elektronik Modern Store'],
+                    ['Metode', 'Transfer Bank BRI'],
+                    ['Total Transfer', 'Rp 2.450.000'],
+                ],
+                'footer' => 'Simpan resi ini sebagai bukti pembayaran resmi.',
+            ],
+            'payments/demo-bukti-ewallet.png' => [
+                'headerBg' => [5, 122, 85],
+                'accent' => [16, 185, 129],
+                'badgeBg' => [220, 252, 231],
+                'badgeText' => [21, 128, 61],
+                'bank' => 'DANA / SHOPEEPAY - E-WALLET RECEIPT',
+                'status' => 'PEMBAYARAN SUKSES',
+                'lines' => [
+                    ['Tanggal', '03 Mei 2026, 09:15:40 WIB'],
+                    ['ID Transaksi', 'EW-20260503-4410'],
+                    ['Nomor Tujuan', '0858-0840-6486'],
+                    ['Penerima', 'Elektronik Modern Admin'],
+                    ['Metode', 'E-Wallet (DANA / ShopeePay)'],
+                    ['Total Bayar', 'Rp 1.850.000'],
+                ],
+                'footer' => 'Verifikasi otomatis melalui payment gateway demo.',
+            ],
+        ];
+
+        foreach ($specs as $path => $spec) {
+            $needsGenerate = $force
+                || !Storage::disk('public')->exists($path)
+                || Storage::disk('public')->size($path) < 1000;
+
+            if (!$needsGenerate) {
+                continue;
             }
+
+            $png = self::renderReceiptPng($spec);
+            Storage::disk('public')->put($path, $png);
         }
+    }
+
+    /**
+     * Render a crisp receipt PNG using PHP GD so payment proof previews look realistic.
+     *
+     * @param array<string, mixed> $spec
+     */
+    private static function renderReceiptPng(array $spec): string
+    {
+        if (!function_exists('imagecreatetruecolor')) {
+            return base64_decode(self::FALLBACK_PNG_BASE64);
+        }
+
+        $width = 720;
+        $height = 540;
+        $img = imagecreatetruecolor($width, $height);
+
+        $bgOuter = imagecolorallocate($img, 241, 245, 249);
+        $cardBg = imagecolorallocate($img, 255, 255, 255);
+        $border = imagecolorallocate($img, 203, 213, 225);
+        $headerBg = imagecolorallocate($img, ...$spec['headerBg']);
+        $accent = imagecolorallocate($img, ...$spec['accent']);
+        $badgeBg = imagecolorallocate($img, ...$spec['badgeBg']);
+        $badgeText = imagecolorallocate($img, ...$spec['badgeText']);
+        $white = imagecolorallocate($img, 255, 255, 255);
+        $textDark = imagecolorallocate($img, 15, 23, 42);
+        $textMuted = imagecolorallocate($img, 100, 116, 139);
+        $divider = imagecolorallocate($img, 226, 232, 240);
+
+        imagefilledrectangle($img, 0, 0, $width - 1, $height - 1, $bgOuter);
+        imagefilledrectangle($img, 36, 28, $width - 37, $height - 29, $cardBg);
+        imagerectangle($img, 36, 28, $width - 37, $height - 29, $border);
+
+        // Top Header Band
+        imagefilledrectangle($img, 36, 28, $width - 37, 104, $headerBg);
+        imagestring($img, 5, 64, 48, 'ELEKTRONIK MODERN STORE', $white);
+        imagestring($img, 3, 64, 72, $spec['bank'], $white);
+
+        // Status Badge
+        imagefilledrectangle($img, 64, 126, 300, 158, $badgeBg);
+        imagestring($img, 4, 82, 134, $spec['status'], $badgeText);
+
+        // Divider line
+        imageline($img, 64, 178, $width - 65, 178, $divider);
+
+        // Key-value receipt rows
+        $y = 198;
+        foreach ($spec['lines'] as [$label, $value]) {
+            imagestring($img, 4, 64, $y, $label, $textMuted);
+            $valColor = str_contains($label, 'Total') ? $accent : $textDark;
+            imagestring($img, 5, 270, $y - 1, $value, $valColor);
+            imageline($img, 64, $y + 30, $width - 65, $y + 30, $divider);
+            $y += 42;
+        }
+
+        // Footer note
+        imagestring($img, 3, 64, $height - 68, $spec['footer'], $textMuted);
+
+        ob_start();
+        imagepng($img);
+        $bytes = ob_get_clean();
+        imagedestroy($img);
+
+        return $bytes ?: base64_decode(self::FALLBACK_PNG_BASE64);
     }
 
     private function resetTransactionalTables(): void
