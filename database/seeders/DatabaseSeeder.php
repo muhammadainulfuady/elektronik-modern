@@ -24,8 +24,7 @@ class DatabaseSeeder extends Seeder
             ProdukSeeder::class,
             PromoSeeder::class,
             EkspedisiSeeder::class,
-            // Tabel yang dipicu oleh aktivitas user (seperti keranjang, pesanan, dsb) 
-            // sengaja tidak dipanggil agar database fresh.
+            DemoSeeder::class,
         ]);
     }
 }

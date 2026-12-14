@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,10 +21,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Pagination\Paginator::useBootstrapFive();
+        Paginator::useBootstrapFive();
 
-        if (str_contains(request()->header('host'), 'ngrok-free.dev')) {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+        $host = (string) request()->header('host', '');
+        if ($this->app->environment('production') || str_contains($host, 'ngrok-free.dev')) {
+            URL::forceScheme('https');
         }
     }
 }
