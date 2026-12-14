@@ -12,15 +12,15 @@ mkdir -p storage/app/public/products \
   storage/logs \
   bootstrap/cache
 
-chown -R www-data:www-data storage bootstrap/cache
-chmod -R ug+rwX storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
 
 rm -rf public/storage
 php artisan storage:link --force || true
 
 PORT_NUM="${PORT:-8000}"
-sed -i "s/Listen 80/Listen ${PORT_NUM}/g" /etc/apache2/ports.conf
-sed -i "s/:80/:${PORT_NUM}/g" /etc/apache2/sites-available/000-default.conf
+sed -i -E "s/^Listen [0-9]+/Listen ${PORT_NUM}/g" /etc/apache2/ports.conf
+sed -i -E "s/:[0-9]+>/:${PORT_NUM}>/g" /etc/apache2/sites-available/000-default.conf
 
 echo "Menunggu koneksi MySQL..."
 i=0
@@ -44,9 +44,10 @@ else
   php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Database\Seeders\DemoSeeder::ensureCatalogAssets(); Database\Seeders\DemoSeeder::ensureReceiptImages();'
 fi
 
-chown -R www-data:www-data storage bootstrap/cache
-chmod -R ug+rwX storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
 
+php artisan optimize:clear || true
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
