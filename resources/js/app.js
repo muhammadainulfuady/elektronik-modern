@@ -202,6 +202,24 @@ window.addToCart = function(btn, id_produk, qty = 1, event) {
 };
 
 // Notifications
+const notifCache = new Map();
+
+function sanitizeNotificationHtml(raw) {
+    if (!raw) return '';
+    // Escape everything first, then restore only safe https://wa.me/ links
+    const escaped = String(raw)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    return escaped.replace(
+        /&lt;a\s+href=&quot;(https:\/\/wa\.me\/[0-9]+)&quot;(?:\s+(?:(?!&gt;).)*)?&gt;((?:(?!&lt;\/a&gt;).)+)&lt;\/a&gt;/gi,
+        '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-primary font-bold hover:underline">$2</a>'
+    );
+}
+
 window.loadNotifications = function() {
     if (!window.AppConfig.auth.check) return;
     const notifList = document.getElementById('notifList');
@@ -211,19 +229,21 @@ window.loadNotifications = function() {
         .then(response => response.json())
         .then(data => {
             setBadge(document.getElementById('notifBadgeNav'), data.unreadCount);
+            notifCache.clear();
             if (!data.notifications.length) {
                 notifList.innerHTML = '<div class="p-5 text-slate-400 text-sm text-center">Belum ada notifikasi.</div>';
                 return;
             }
 
             notifList.innerHTML = data.notifications.map(item => {
-                const safePesan = item.pesan.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                const safeJudul = item.judul.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const safeHtmlPesan = sanitizeNotificationHtml(item.pesan);
+                const safeHtmlJudul = sanitizeNotificationHtml(item.judul);
+                notifCache.set(Number(item.id), { judul: safeHtmlJudul, pesan: safeHtmlPesan });
                 const isRead = item.is_read;
                 
                 return `
                     <div id="notif-${item.id}" 
-                        onclick="window.openNotification(${item.id}, '${safeJudul}', '${safePesan}', event)"
+                        onclick="window.openNotification(${item.id}, event)"
                         class="flex gap-4 p-5 cursor-pointer transition-all duration-300 relative group ${isRead ? 'hover:bg-slate-50' : 'bg-blue-50/40 hover:bg-blue-50'}">
                         
                         <div class="w-11 h-11 rounded-2xl bg-white shadow-sm border border-slate-100 flex items-center justify-center text-xl shrink-0 transition-transform group-hover:scale-110 duration-300">
@@ -232,10 +252,10 @@ window.loadNotifications = function() {
                         
                         <div class="flex-1 min-w-0 pr-6">
                             <div class="flex items-center gap-2 mb-1">
-                                <span class="text-[13px] font-extrabold text-slate-800 truncate">${item.judul}</span>
+                                <span class="text-[13px] font-extrabold text-slate-800 truncate">${safeHtmlJudul}</span>
                                 ${!isRead ? '<span class="w-2 h-2 rounded-full bg-primary animate-pulse shrink-0"></span>' : ''}
                             </div>
-                            <p class="text-[12px] text-slate-500 leading-relaxed line-clamp-2 mb-2 group-hover:text-slate-700 transition-colors">${item.pesan}</p>
+                            <p class="text-[12px] text-slate-500 leading-relaxed line-clamp-2 mb-2 group-hover:text-slate-700 transition-colors">${safeHtmlPesan}</p>
                             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-tight flex items-center gap-1.5">
                                 <i class="fi fi-rr-clock-three text-[12px]"></i> ${item.created_at || 'Baru saja'}
                             </span>
@@ -254,16 +274,17 @@ window.loadNotifications = function() {
         });
 };
 
-window.openNotification = function(id, title, message, event) {
+window.openNotification = function(id, event) {
     if (event) {
-        // If we clicked the delete button, don't open the modal
-        if (event.target.closest('button')) return;
+        // If we clicked the delete button or a WA link inside the notification, don't trigger modal
+        if (event.target.closest('button, a')) return;
     }
 
-    if (typeof Swal !== 'undefined') {
+    const cached = notifCache.get(Number(id));
+    if (typeof Swal !== 'undefined' && cached) {
         Swal.fire({
-            title: title,
-            text: message,
+            title: cached.judul,
+            html: cached.pesan,
             icon: 'info',
             confirmButtonColor: '#1A5CFF',
             confirmButtonText: 'Tutup'
