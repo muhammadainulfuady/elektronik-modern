@@ -38,9 +38,12 @@ if [ "$USER_COUNT" = "0" ]; then
   echo "Database masih kosong, menjalankan seeder master + demo..."
   php artisan db:seed --force
 else
-  echo "Data sudah tersedia ($USER_COUNT users), memastikan aset struk demo tersedia..."
-  php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Database\Seeders\DemoSeeder::ensureReceiptImages();'
+  echo "Data sudah tersedia ($USER_COUNT users), memastikan aset produk, kategori & struk demo tersedia..."
+  php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Database\Seeders\DemoSeeder::ensureCatalogAssets(); Database\Seeders\DemoSeeder::ensureReceiptImages();'
 fi
+
+chown -R www-data:www-data storage bootstrap/cache
+chmod -R ug+rwX storage bootstrap/cache
 
 php artisan config:cache
 php artisan route:cache

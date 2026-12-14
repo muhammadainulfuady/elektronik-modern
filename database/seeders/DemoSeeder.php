@@ -37,6 +37,7 @@ class DemoSeeder extends Seeder
             return;
         }
 
+        self::ensureCatalogAssets();
         self::ensureReceiptImages();
         $this->resetTransactionalTables();
 
@@ -57,6 +58,31 @@ class DemoSeeder extends Seeder
 
         // 4. Notifikasi Customer
         $this->seedNotifications($customerMain->id_users, $customerAlt->id_users);
+    }
+
+    public static function ensureCatalogAssets(): void
+    {
+        $categorySource = base_path('ASSETS/IKON KATEGORI');
+        if (\Illuminate\Support\Facades\File::isDirectory($categorySource)) {
+            foreach (\Illuminate\Support\Facades\File::files($categorySource) as $file) {
+                $target = 'categories/' . $file->getFilename();
+                if (!Storage::disk('public')->exists($target)) {
+                    Storage::disk('public')->put($target, \Illuminate\Support\Facades\File::get($file->getPathname()));
+                }
+            }
+        }
+
+        $productSource = base_path('ASSETS/BARANG');
+        if (\Illuminate\Support\Facades\File::isDirectory($productSource)) {
+            foreach (\Illuminate\Support\Facades\File::directories($productSource) as $folder) {
+                foreach (\Illuminate\Support\Facades\File::files($folder) as $file) {
+                    $target = 'products/' . $file->getFilename();
+                    if (!Storage::disk('public')->exists($target)) {
+                        Storage::disk('public')->put($target, \Illuminate\Support\Facades\File::get($file->getPathname()));
+                    }
+                }
+            }
+        }
     }
 
     public static function ensureReceiptImages(bool $force = false): void
