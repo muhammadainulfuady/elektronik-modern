@@ -49,7 +49,7 @@
                 <span class="w-[18px] text-center text-base"><i class="fi fi-rr-document"></i></span> Kelola Pesanan
             </span>
             @if($pendingOrderBadge > 0)
-                <span class="bg-amber-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $pendingOrderBadge }}</span>
+                <span class="bg-primary text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $pendingOrderBadge }}</span>
             @endif
         </a>
         <a href="{{ route('admin.users.index') }}"

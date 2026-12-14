@@ -126,12 +126,12 @@
             @if(($jumlahPerluRefund ?? 0) > 0 || $adminNotifications->isNotEmpty())
                 <div class="mb-8 space-y-4">
                     @if(($jumlahPerluRefund ?? 0) > 0)
-                        <div class="bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 text-amber-800 text-[13px] font-semibold">
-                                <i class="fi fi-rr-rotate-left text-lg text-amber-600"></i>
-                                <span>Terdapat <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> yang menunggu proses refund dana ke customer.</span>
+                        <div class="bg-primary-light/60 border border-primary/20 border-l-4 border-l-primary rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 text-g800 text-[13px] font-semibold">
+                                <i class="fi fi-rr-info text-lg text-primary"></i>
+                                <span>Terdapat <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> yang menunggu pengiriman bukti refund oleh Admin.</span>
                             </div>
-                            <a href="{{ route('admin.orders.index') }}" class="text-xs font-bold bg-amber-600 text-white py-1.5 px-3 rounded-lg hover:bg-amber-700 transition-colors">
+                            <a href="{{ route('admin.orders.index') }}" class="text-xs font-bold bg-primary text-white py-2 px-3.5 rounded-xl hover:bg-primary-dark transition-colors">
                                 Proses Refund
                             </a>
                         </div>
@@ -227,9 +227,9 @@
                                     $paymentClass = match ($paymentStatus) {
                                         1 => 'bg-green-50 text-green-600 border-green-200',
                                         2 => 'bg-red-50 text-red-600 border-red-200',
-                                        3 => 'bg-amber-50 text-amber-700 border-amber-200',
-                                        4 => 'bg-blue-50 text-blue-700 border-blue-200',
-                                        5 => 'bg-teal-50 text-teal-700 border-teal-200',
+                                        3 => 'bg-orange-50 text-orange-600 border-orange-200',
+                                        4 => 'bg-blue-50 text-blue-600 border-blue-200',
+                                        5 => 'bg-green-50 text-green-600 border-green-200',
                                         default => 'bg-orange-50 text-orange-600 border-orange-200',
                                     };
                                     $buktiExt = $buktiAda ? strtolower(pathinfo($pesanan->pembayaran->bukti_bayar, PATHINFO_EXTENSION)) : '';

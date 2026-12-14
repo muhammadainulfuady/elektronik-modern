@@ -18,10 +18,10 @@
             </div>
 
             @if(($jumlahPerluRefund ?? 0) > 0)
-                <div class="mb-6 bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-4 flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 text-amber-800 text-[13px] font-semibold">
-                        <i class="fi fi-rr-exclamation text-lg text-amber-600"></i>
-                        <span>Ada <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> dengan bukti transfer terunggah yang menunggu konfirmasi refund oleh Admin.</span>
+                <div class="mb-6 bg-primary-light/60 border border-primary/20 border-l-4 border-l-primary rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 text-g800 text-[13px] font-semibold">
+                        <i class="fi fi-rr-info text-lg text-primary"></i>
+                        <span>Ada <strong>{{ $jumlahPerluRefund }} pesanan dibatalkan</strong> dengan bukti transfer terunggah yang menunggu pengiriman bukti refund dari Admin.</span>
                     </div>
                 </div>
             @endif
@@ -105,9 +105,9 @@
                                     $paymentClass = match ($paymentStatus) {
                                         1 => 'bg-green-50 text-green-600 border-green-200',
                                         2 => 'bg-red-50 text-red-600 border-red-200',
-                                        3 => 'bg-amber-50 text-amber-700 border-amber-200',
-                                        4 => 'bg-blue-50 text-blue-700 border-blue-200',
-                                        5 => 'bg-teal-50 text-teal-700 border-teal-200',
+                                        3 => 'bg-orange-50 text-orange-600 border-orange-200',
+                                        4 => 'bg-blue-50 text-blue-600 border-blue-200',
+                                        5 => 'bg-green-50 text-green-600 border-green-200',
                                         default => 'bg-orange-50 text-orange-600 border-orange-200',
                                     };
                                     $buktiExt = $buktiAda ? strtolower(pathinfo($pesanan->pembayaran->bukti_bayar, PATHINFO_EXTENSION)) : '';
@@ -148,12 +148,12 @@
 
                                                 @if ($pesanan->status_pesanan === 'dibatalkan')
                                                     @if($pesanan->pembayaran?->rekening_refund)
-                                                        <div class="text-[11px] font-semibold text-g700 max-w-[200px]">
+                                                        <div class="text-[11px] font-medium text-g700 max-w-[200px]">
                                                             <span class="text-g500">Tujuan:</span> {{ $pesanan->pembayaran->rekening_refund }}
                                                         </div>
                                                     @endif
                                                     @if($pesanan->pembayaran?->alasan_batal)
-                                                        <div class="text-[10px] text-g500 italic max-w-[200px]">"{{ $pesanan->pembayaran->alasan_batal }}"</div>
+                                                        <div class="text-[11px] text-g500 max-w-[200px]">{{ $pesanan->pembayaran->alasan_batal }}</div>
                                                     @endif
                                                     @if ($paymentStatus === 3)
                                                         <button type="button"
@@ -163,7 +163,7 @@
                                                             data-nominal="Rp {{ number_format($pesanan->total_bayar, 0, ',', '.') }}"
                                                             data-rekening="{{ $pesanan->pembayaran?->rekening_refund ?? '-' }}"
                                                             data-alasan="{{ $pesanan->pembayaran?->alasan_batal ?? '-' }}"
-                                                            class="inline-flex py-1.5 px-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-bold hover:bg-amber-600 hover:text-white transition-colors cursor-pointer items-center gap-1 mt-1">
+                                                            class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg text-[11px] font-bold hover:bg-blue-600 hover:text-white transition-colors cursor-pointer items-center gap-1 mt-1">
                                                             <i class="fi fi-rr-cloud-upload"></i> Upload Bukti Refund
                                                         </button>
                                                     @elseif (in_array($paymentStatus, [4, 5], true) && $pesanan->pembayaran?->bukti_refund)
@@ -171,9 +171,9 @@
                                                             <i class="fi fi-rr-document"></i> Lihat Bukti Refund
                                                         </a>
                                                         @if($paymentStatus === 4)
-                                                            <span class="text-[10px] font-semibold text-blue-600">Menunggu konfirmasi customer</span>
+                                                            <span class="text-[11px] font-medium text-g500">Menunggu konfirmasi customer</span>
                                                         @elseif($pesanan->pembayaran->refund_pada)
-                                                            <span class="text-[10px] font-semibold text-teal-700">Dikonfirmasi customer</span>
+                                                            <span class="text-[11px] font-medium text-green-600">Dikonfirmasi customer</span>
                                                         @endif
                                                     @endif
                                                 @elseif ($paymentStatus === 1)
@@ -281,13 +281,14 @@
     </div>
 
     <!-- Modal Upload Bukti Transfer Refund Admin -->
-    <div id="adminRefundModal" class="hidden fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-md overflow-hidden">
-            <div class="p-6 border-b border-g100 flex justify-between items-center">
-                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
-                    <i class="fi fi-rr-rotate-left text-amber-600"></i> Upload Bukti Transfer Refund
-                </h3>
-                <button type="button" onclick="closeAdminRefundModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+    <div id="adminRefundModal" onclick="if (event.target === this) closeAdminRefundModal()" class="hidden fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+                <div>
+                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Upload Bukti Transfer Refund</h3>
+                    <p class="text-[13px] text-g500 mt-0.5">Kirim bukti transfer pengembalian dana untuk pesanan <strong id="refundModalResi" class="text-g800"></strong>.</p>
+                </div>
+                <button type="button" onclick="closeAdminRefundModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
                     <i class="fi fi-rr-cross-small text-lg"></i>
                 </button>
             </div>
@@ -295,32 +296,31 @@
                 @csrf
                 @method('PATCH')
 
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs space-y-1 mb-4">
-                    <div>Pesanan: <strong id="refundModalResi" class="text-g900"></strong> · Nominal: <strong id="refundModalNominal" class="text-primary"></strong></div>
+                <div class="bg-primary-light/60 border border-primary/20 border-l-4 border-l-primary rounded-xl p-4 text-[13px] space-y-1 mb-5">
+                    <div>Nominal Refund: <strong id="refundModalNominal" class="text-primary"></strong></div>
                     <div>Rekening Tujuan: <strong id="refundModalRekening" class="text-g900"></strong></div>
-                    <div class="text-g600 italic">Alasan: <span id="refundModalAlasan"></span></div>
+                    <div class="text-g600">Alasan Batal: <span id="refundModalAlasan"></span></div>
                 </div>
 
                 <div class="space-y-4 mb-6">
                     <div>
-                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Bukti Transfer Refund (Wajib)</label>
-                        <input type="file" name="bukti_refund" accept="image/*,.pdf" required
-                            class="w-full py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[12px] font-semibold text-g800 bg-g50 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[11px] file:font-bold file:bg-amber-100 file:text-amber-700">
+                        <x-label for="admin_bukti_refund">Bukti Transfer Refund (Wajib)</x-label>
+                        <input id="admin_bukti_refund" type="file" name="bukti_refund" accept="image/*,.pdf" required
+                            class="w-full py-2.5 px-3.5 border-[1.5px] border-g200 rounded-xl outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-primary-light file:text-primary hover:file:bg-primary/20">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Catatan Admin (Opsional)</label>
-                        <textarea name="catatan_refund" rows="2" placeholder="Contoh: Dana sudah ditransfer via BRImo ke rekening tujuan"
-                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white"></textarea>
+                        <x-label for="admin_catatan_refund">Catatan Admin (Opsional)</x-label>
+                        <x-textarea id="admin_catatan_refund" name="catatan_refund" rows="2" placeholder="Contoh: Dana sudah ditransfer via BRImo ke rekening tujuan" />
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3">
-                    <button type="button" onclick="closeAdminRefundModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
+                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
+                    <x-button type="button" variant="outline" onclick="closeAdminRefundModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
                         Batal
-                    </button>
-                    <button type="submit" class="inline-flex py-2.5 px-5 bg-amber-600 text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-amber-700 transition-all items-center gap-2 cursor-pointer">
+                    </x-button>
+                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
                         <i class="fi fi-rr-paper-plane"></i> Kirim Bukti Refund
-                    </button>
+                    </x-button>
                 </div>
             </form>
         </div>

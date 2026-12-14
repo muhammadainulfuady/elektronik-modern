@@ -217,13 +217,14 @@
     </div>
 
     <!-- Modal Edit Produk langsung di halaman -->
-    <div id="editProductModal" class="{{ $openEditProduct ? 'flex' : 'hidden' }} fixed inset-0 z-50 bg-g900/50 backdrop-blur-xs items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl border border-g100 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div class="p-6 border-b border-g100 flex justify-between items-center sticky top-0 bg-white z-10">
-                <h3 class="font-heading text-[17px] font-extrabold text-g900 flex items-center gap-2">
-                    <i class="fi fi-rr-edit text-primary"></i> Edit Produk
-                </h3>
-                <button type="button" onclick="closeEditProductModal()" class="w-8 h-8 rounded-lg bg-g100 text-g600 hover:bg-g200 flex items-center justify-center cursor-pointer">
+    <div id="editProductModal" onclick="if (event.target === this) closeEditProductModal()" class="{{ $openEditProduct ? 'flex' : 'hidden' }} fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center sticky top-0 bg-white z-10">
+                <div>
+                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Edit Produk</h3>
+                    <p class="text-[13px] text-g500 mt-0.5">Perbarui detail produk di bawah ini.</p>
+                </div>
+                <button type="button" onclick="closeEditProductModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
                     <i class="fi fi-rr-cross-small text-lg"></i>
                 </button>
             </div>
