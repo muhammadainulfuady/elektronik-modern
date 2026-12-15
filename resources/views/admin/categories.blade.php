@@ -65,7 +65,6 @@
                     <table class="w-full min-w-[800px] text-left border-collapse">
                         <thead>
                             <tr>
-                                <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">ID</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200 w-1/3">Kategori</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Ikon</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Jumlah Produk</th>
@@ -75,9 +74,6 @@
                         <tbody>
                             @forelse ($kategoris as $kategori)
                                 <tr class="group hover:bg-g50/50 transition-colors">
-                                    <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        <div class="font-bold text-g400 text-[12px]">#K{{ str_pad((string) $kategori->id_kategori, 3, '0', STR_PAD_LEFT) }}</div>
-                                    </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <form id="category-{{ $kategori->id_kategori }}" method="POST" action="{{ route('admin.categories.update', $kategori) }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2 m-0">
                                             @csrf @method('PUT')
@@ -127,7 +123,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
+                                    <td colspan="4" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
                                         Belum ada kategori terdaftar.
                                     </td>
                                 </tr>

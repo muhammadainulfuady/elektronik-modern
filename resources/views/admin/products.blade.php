@@ -120,7 +120,6 @@
                     <table class="w-full min-w-[800px] text-left border-collapse">
                         <thead>
                             <tr>
-                                <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">ID</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Produk</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Kategori</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Harga</th>
@@ -132,9 +131,6 @@
                         <tbody>
                             @forelse ($produks as $produk)
                                 <tr class="group hover:bg-g50/50 transition-colors">
-                                    <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        <div class="font-bold text-g400 text-[12px]">#P{{ str_pad((string) $produk->id_produk, 3, '0', STR_PAD_LEFT) }}</div>
-                                    </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <div class="flex items-center gap-3">
                                             <div class="w-11 h-11 rounded-lg bg-white border border-g100 p-1 flex items-center justify-center shrink-0">
@@ -197,7 +193,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
+                                    <td colspan="6" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
                                         Belum ada produk terdaftar.
                                     </td>
                                 </tr>
