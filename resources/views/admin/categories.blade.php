@@ -67,7 +67,6 @@
                         <thead>
                             <tr>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Kategori</th>
-                                <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Ikon</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Jumlah Produk</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200 text-right">Aksi</th>
                             </tr>
@@ -96,9 +95,6 @@
                                         </div>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2 rounded text-[10px] font-bold tracking-wider max-w-[160px] truncate">{{ $kategori->ikon_kategori ?? 'Tidak ada ikon' }}</span>
-                                    </td>
-                                    <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <div class="text-[13px] font-semibold text-g600"><strong class="text-g900 font-extrabold">{{ $kategori->produks_count }}</strong> produk</div>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none text-right">
@@ -122,7 +118,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
+                                    <td colspan="3" class="py-8 px-6 text-center text-g500 font-semibold text-[13px]">
                                         Belum ada kategori terdaftar.
                                     </td>
                                 </tr>
