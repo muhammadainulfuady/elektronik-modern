@@ -213,14 +213,19 @@ class UserController extends Controller
         $jumlahDiproses = $stats['diproses'];
         $jumlahDikirim = $stats['dikirim'];
         $jumlahSelesai = $stats['selesai'];
+        $jumlahDibatalkan = $stats['dibatalkan'];
         $totalPesanan = $stats['total'];
         $statusPesanan = $statusCounts;
 
         $totalPendapatan = Pesanan::where('status_pesanan', 'selesai')->sum('total_bayar');
 
-        // Bulan ini dan bulan lalu dalam 1 aggregate query
+        // Hitung metrik bulan ini dan bulan lalu secara konsisten dari pesanan selesai
         $now = now();
         $pesananBulanIni = Pesanan::whereYear('tanggal_pesan', $now->year)
+            ->whereMonth('tanggal_pesan', $now->month)
+            ->count();
+        $pesananSelesaiBulanIni = Pesanan::where('status_pesanan', 'selesai')
+            ->whereYear('tanggal_pesan', $now->year)
             ->whereMonth('tanggal_pesan', $now->month)
             ->count();
         $pendapatanBulanIni = Pesanan::where('status_pesanan', 'selesai')
@@ -228,6 +233,10 @@ class UserController extends Controller
             ->whereMonth('tanggal_pesan', $now->month)
             ->sum('total_bayar');
         $lastMonth = $now->copy()->subMonth();
+        $pesananSelesaiBulanLalu = Pesanan::where('status_pesanan', 'selesai')
+            ->whereYear('tanggal_pesan', $lastMonth->year)
+            ->whereMonth('tanggal_pesan', $lastMonth->month)
+            ->count();
         $pendapatanBulanLalu = Pesanan::where('status_pesanan', 'selesai')
             ->whereYear('tanggal_pesan', $lastMonth->year)
             ->whereMonth('tanggal_pesan', $lastMonth->month)
@@ -277,7 +286,9 @@ class UserController extends Controller
             'jumlahProduk',
             'totalPendapatan',
             'pesananBulanIni',
+            'pesananSelesaiBulanIni',
             'pendapatanBulanIni',
+            'pesananSelesaiBulanLalu',
             'pendapatanBulanLalu',
             'persenPendapatan',
             'rataRataTransaksi',
@@ -285,6 +296,7 @@ class UserController extends Controller
             'jumlahDiproses',
             'jumlahDikirim',
             'jumlahSelesai',
+            'jumlahDibatalkan',
             'totalPesanan',
             'statusPesanan',
             'pesananTerbaru',

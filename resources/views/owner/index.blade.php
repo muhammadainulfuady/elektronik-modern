@@ -47,26 +47,26 @@
                 <div class="bg-gradient-to-br from-primary to-blue-500 rounded-2xl p-7 text-white relative overflow-hidden shadow-[0_8px_24px_rgba(26,92,255,0.25)]">
                     <div class="absolute w-[200px] h-[200px] rounded-full bg-white/10 -top-20 -right-16"></div>
                     <div class="text-[13px] font-semibold text-white/80 mb-1.5 flex items-center gap-2"><i class="fi fi-rr-sack-dollar"></i> Total Pendapatan</div>
-                    <div class="font-heading text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</div>
-                    <div class="text-[12px] text-white/70">Dari {{ $jumlahSelesai }} pesanan selesai</div>
+                    <div class="font-heading text-[32px] md:text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</div>
+                    <div class="text-[12px] text-white/80">Akumulasi dari {{ $jumlahSelesai }} pesanan selesai (seluruh periode)</div>
                 </div>
                 <div class="bg-gradient-to-br from-teal-500 to-emerald-400 rounded-2xl p-7 text-white relative overflow-hidden shadow-[0_8px_24px_rgba(20,184,166,0.25)]">
                     <div class="absolute w-[200px] h-[200px] rounded-full bg-white/10 -top-20 -right-16"></div>
                     <div class="text-[13px] font-semibold text-white/80 mb-1.5 flex items-center gap-2"><i class="fi fi-rr-chart-line-up"></i> Pendapatan Bulan Ini</div>
-                    <div class="font-heading text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($pendapatanBulanIni, 0, ',', '.') }}</div>
-                    <div class="text-[12px] text-white/70">{{ $pesananBulanIni }} pesanan bulan ini · {{ $persenPendapatan >= 0 ? '+' : '' }}{{ $persenPendapatan }}% dari bulan lalu</div>
+                    <div class="font-heading text-[32px] md:text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($pendapatanBulanIni, 0, ',', '.') }}</div>
+                    <div class="text-[12px] text-white/80">{{ $pesananSelesaiBulanIni }} pesanan selesai bulan ini · {{ $persenPendapatan >= 0 ? '+' : '' }}{{ $persenPendapatan }}% dari bulan lalu</div>
                 </div>
                 <div class="bg-gradient-to-br from-violet-600 to-purple-500 rounded-2xl p-7 text-white relative overflow-hidden shadow-[0_8px_24px_rgba(124,58,237,0.25)]">
                     <div class="absolute w-[200px] h-[200px] rounded-full bg-white/10 -top-20 -right-16"></div>
                     <div class="text-[13px] font-semibold text-white/80 mb-1.5 flex items-center gap-2"><i class="fi fi-rr-receipt"></i> Rata-rata Transaksi</div>
-                    <div class="font-heading text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($rataRataTransaksi, 0, ',', '.') }}</div>
-                    <div class="text-[12px] text-white/70">Dihitung dari pesanan selesai</div>
+                    <div class="font-heading text-[32px] md:text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($rataRataTransaksi, 0, ',', '.') }}</div>
+                    <div class="text-[12px] text-white/80">Rata-rata nilai per transaksi (dari {{ $jumlahSelesai }} pesanan selesai)</div>
                 </div>
                 <div class="bg-gradient-to-br from-slate-900 to-slate-700 rounded-2xl p-7 text-white relative overflow-hidden shadow-[0_8px_24px_rgba(15,23,42,0.25)]">
                     <div class="absolute w-[200px] h-[200px] rounded-full bg-white/10 -top-20 -right-16"></div>
                     <div class="text-[13px] font-semibold text-white/80 mb-1.5 flex items-center gap-2"><i class="fi fi-rr-briefcase"></i> Pendapatan Bulan Lalu</div>
-                    <div class="font-heading text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($pendapatanBulanLalu, 0, ',', '.') }}</div>
-                    <div class="text-[12px] text-white/70">Pembanding performa bulan berjalan</div>
+                    <div class="font-heading text-[32px] md:text-[36px] font-extrabold mb-1 tracking-tight">Rp {{ number_format($pendapatanBulanLalu, 0, ',', '.') }}</div>
+                    <div class="text-[12px] text-white/80">Dari {{ $pesananSelesaiBulanLalu }} pesanan selesai bulan lalu</div>
                 </div>
             </div>
 
@@ -114,10 +114,11 @@
                         @php
                             $total = max(1, $totalPesanan);
                             $statusData = [
-                                ['Menunggu', $jumlahMenunggu, 'bg-violet-600'],
+                                ['Menunggu', $jumlahMenunggu, 'bg-orange-500'],
                                 ['Diproses', $jumlahDiproses, 'bg-blue-600'],
-                                ['Dikirim', $jumlahDikirim, 'bg-teal-500'],
+                                ['Dikirim', $jumlahDikirim, 'bg-purple-600'],
                                 ['Selesai', $jumlahSelesai, 'bg-green-600'],
+                                ['Dibatalkan', $jumlahDibatalkan ?? 0, 'bg-red-500'],
                             ];
                         @endphp
                         @foreach($statusData as [$label, $val, $colorClass])
@@ -157,32 +158,32 @@
                             <span class="text-[13px] text-g600 flex items-center gap-2 font-medium"><i class="fi fi-rr-check-circle"></i> Selesai</span>
                             <span class="inline-flex items-center bg-green-50 text-green-600 border border-green-200 py-1 px-3 rounded-lg text-[13px] font-extrabold">{{ $jumlahSelesai }}</span>
                         </div>
+                        <div class="flex justify-between items-center p-3 bg-g50 rounded-xl">
+                            <span class="text-[13px] text-g600 flex items-center gap-2 font-medium"><i class="fi fi-rr-ban"></i> Dibatalkan</span>
+                            <span class="inline-flex items-center bg-red-50 text-red-600 border border-red-200 py-1 px-3 rounded-lg text-[13px] font-extrabold">{{ $jumlahDibatalkan ?? 0 }}</span>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
                 <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-g100 flex flex-col">
-                    <div class="p-6 border-b border-g100">
+                    <div class="p-6 border-b border-g100 flex justify-between items-center">
                         <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
-                            <i class="fi fi-rr-coins text-primary"></i> Pendapatan Bulanan
+                            <i class="fi fi-rr-coins text-primary"></i> Pendapatan Bulanan ({{ now()->year }})
                         </h3>
+                        <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2.5 rounded text-[11px] font-extrabold tracking-widest uppercase">Pesanan Selesai</span>
                     </div>
                     @php
-                        $maxPendapatan = max(1, (int) collect($pendapatanBulanan)->max());
                         $bulanLabels = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'Mei',6=>'Jun',7=>'Jul',8=>'Agu',9=>'Sep',10=>'Okt',11=>'Nov',12=>'Des'];
+                        $pendapatanChartData = [];
+                        foreach ($bulanLabels as $bulan => $label) {
+                            $pendapatanChartData[] = (int) ($pendapatanBulanan[$bulan] ?? 0);
+                        }
                     @endphp
-                    <div class="p-6 flex-1 flex flex-col">
-                        <div class="flex items-end gap-2 h-[150px] w-full px-1 mb-3">
-                            @foreach($bulanLabels as $bulan => $label)
-                                @php $nilai = (int) ($pendapatanBulanan[$bulan] ?? 0); @endphp
-                                <div title="{{ $label }}: Rp {{ number_format($nilai, 0, ',', '.') }}" class="flex-1 min-w-[14px] bg-gradient-to-t from-teal-500 to-primary rounded-t-md hover:opacity-80 transition-opacity cursor-pointer" style="height:{{ max(4, round($nilai / $maxPendapatan * 140)) }}px"></div>
-                            @endforeach
-                        </div>
-                        <div class="grid grid-cols-12 gap-2 text-[10px] font-bold text-g500 text-center">
-                            @foreach($bulanLabels as $label)
-                                <span>{{ $label }}</span>
-                            @endforeach
+                    <div class="p-6 flex-1 flex flex-col justify-center">
+                        <div class="w-full h-[250px]">
+                            <canvas id="pendapatanBulananChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -285,18 +286,20 @@
                             @forelse ($pesananTerbaru as $pesanan)
                                 @php
                                     $statusClass = match ($pesanan->status_pesanan) {
-                                        'menunggu' => 'bg-orange-50 text-orange-600 border-orange-200',
-                                        'diproses' => 'bg-blue-50 text-blue-600 border-blue-200',
-                                        'dikirim'  => 'bg-purple-50 text-purple-600 border-purple-200',
-                                        'selesai'  => 'bg-green-50 text-green-600 border-green-200',
-                                        default    => 'bg-g100 text-g600 border-g200',
+                                        'menunggu'   => 'bg-orange-50 text-orange-600 border-orange-200',
+                                        'diproses'   => 'bg-blue-50 text-blue-600 border-blue-200',
+                                        'dikirim'    => 'bg-purple-50 text-purple-600 border-purple-200',
+                                        'selesai'    => 'bg-green-50 text-green-600 border-green-200',
+                                        'dibatalkan' => 'bg-red-50 text-red-600 border-red-200',
+                                        default      => 'bg-g100 text-g600 border-g200',
                                     };
                                     $statusLabel = match ($pesanan->status_pesanan) {
-                                        'menunggu' => '<i class="fi fi-rr-time-fast"></i> Menunggu',
-                                        'diproses' => '<i class="fi fi-rr-settings"></i> Diproses',
-                                        'dikirim'  => '<i class="fi fi-rr-truck-side"></i> Dikirim',
-                                        'selesai'  => '<i class="fi fi-rr-check-circle"></i> Selesai',
-                                        default    => ucfirst($pesanan->status_pesanan),
+                                        'menunggu'   => '<i class="fi fi-rr-time-fast"></i> Menunggu',
+                                        'diproses'   => '<i class="fi fi-rr-settings"></i> Diproses',
+                                        'dikirim'    => '<i class="fi fi-rr-truck-side"></i> Dikirim',
+                                        'selesai'    => '<i class="fi fi-rr-check-circle"></i> Selesai',
+                                        'dibatalkan' => '<i class="fi fi-rr-ban"></i> Dibatalkan',
+                                        default      => ucfirst($pesanan->status_pesanan),
                                     };
                                 @endphp
                                 <tr class="group hover:bg-g50/50 transition-colors">
@@ -338,4 +341,74 @@
 @endsection
 
 @section('footer')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('pendapatanBulananChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            const ctx = canvas.getContext('2d');
+            const labels = {!! json_encode(array_values($bulanLabels)) !!};
+            const data = {!! json_encode($pendapatanChartData) !!};
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Pendapatan',
+                        data: data,
+                        borderColor: '#1A5CFF',
+                        backgroundColor: 'rgba(26, 92, 255, 0.85)',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0D1728',
+                            padding: 12,
+                            titleFont: { size: 13, family: "'Plus Jakarta Sans', sans-serif" },
+                            bodyFont: { size: 13, family: "'Plus Jakarta Sans', sans-serif" },
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Rp ' + Number(context.parsed.y || 0).toLocaleString('id-ID');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
+                                color: '#5C6B8A',
+                                callback: function(value) {
+                                    if (value >= 1000000) return 'Rp ' + (value / 1000000).toFixed(0) + ' jt';
+                                    if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + ' rb';
+                                    return 'Rp ' + value;
+                                }
+                            },
+                            grid: { color: '#F1F4FB', drawBorder: false },
+                            border: { display: false }
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false },
+                            ticks: {
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: 'bold' },
+                                color: '#5C6B8A'
+                            },
+                            border: { display: false }
+                        }
+                    },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+        });
+    </script>
 @endsection
