@@ -256,84 +256,68 @@
         </div>
     </section>
 
-    <!-- Modal Batalkan Pesanan & Tujuan Refund -->
-    <div id="cancelOrderModal" onclick="if (event.target === this) closeCancelOrderModal()" class="hidden fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
-                <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Batalkan Pesanan</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Pesanan <strong id="cancelOrderResi" class="text-g800"></strong> akan dibatalkan dan stok produk dikembalikan.</p>
+    <x-modal id="cancelOrderModal" title="Batalkan Pesanan" closeFn="closeCancelOrderModal">
+        <form id="cancelOrderForm" method="POST" action="#">
+            @csrf
+            <p class="text-[13px] text-g600 mb-4">
+                Pesanan <strong id="cancelOrderResi" class="text-g900"></strong> akan dibatalkan dan stok produk dikembalikan.
+                <span id="cancelRefundHint">Isi rekening bank atau e-wallet tujuan untuk pengembalian dana.</span>
+            </p>
+
+            <div class="space-y-4 mb-6">
+                <div id="cancelRekeningGroup">
+                    <label for="cancel_rekening_refund" class="block text-[13px] font-semibold text-g700 mb-1.5">Rekening / E-Wallet Tujuan Refund</label>
+                    <input id="cancel_rekening_refund" name="rekening_refund" placeholder="Contoh: BRI 0026-0102-xxxx a.n. Nama Anda"
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
                 </div>
-                <button type="button" onclick="closeCancelOrderModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="cancel_alasan_batal" class="block text-[13px] font-semibold text-g700 mb-1.5">Alasan Pembatalan (Opsional)</label>
+                    <textarea id="cancel_alasan_batal" name="alasan_batal" rows="2" placeholder="Contoh: Salah pilih alamat pengiriman"
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeCancelOrderModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Tutup
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-danger text-white rounded-xl font-semibold text-[13px] hover:bg-danger/90 transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-ban"></i> Konfirmasi Batalkan
                 </button>
             </div>
-            <form id="cancelOrderForm" method="POST" action="#" class="p-6">
-                @csrf
-                <div id="cancelRefundHint" class="mb-5 bg-primary-light/60 border border-primary/20 border-l-4 border-l-primary rounded-xl p-4 text-[13px] font-medium text-g700">
-                    Masukkan rekening Bank atau E-Wallet tujuan agar Admin dapat mentransfer balik dana serta mengirimkan bukti transfernya.
-                </div>
+        </form>
+    </x-modal>
 
-                <div class="space-y-4 mb-6">
-                    <div id="cancelRekeningGroup">
-                        <x-label for="cancel_rekening_refund">Rekening / E-Wallet Tujuan Refund</x-label>
-                        <x-input id="cancel_rekening_refund" name="rekening_refund" placeholder="Contoh: BRI 0026-0102-xxxx a.n. Nama Anda" />
-                    </div>
-                    <div>
-                        <x-label for="cancel_alasan_batal">Alasan Pembatalan (Opsional)</x-label>
-                        <x-textarea id="cancel_alasan_batal" name="alasan_batal" rows="2" placeholder="Contoh: Salah pilih alamat pengiriman" />
-                    </div>
-                </div>
+    <x-modal id="completeOrderModal" title="Konfirmasi Paket Diterima" closeFn="closeCompleteOrderModal">
+        <form id="completeOrderForm" method="POST" action="#" enctype="multipart/form-data">
+            @csrf
+            <p class="text-[13px] text-g600 mb-4">
+                Konfirmasi penerimaan untuk pesanan <strong id="completeOrderResi" class="text-g900"></strong>.
+            </p>
 
-                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
-                    <x-button type="button" variant="outline" onclick="closeCancelOrderModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        Tutup
-                    </x-button>
-                    <x-button type="submit" variant="danger" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        <i class="fi fi-rr-ban"></i> Konfirmasi Batalkan
-                    </x-button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal Konfirmasi Paket Diterima -->
-    <div id="completeOrderModal" onclick="if (event.target === this) closeCompleteOrderModal()" class="hidden fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+            <div class="space-y-4 mb-6">
                 <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Konfirmasi Paket Diterima</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Konfirmasi penerimaan untuk pesanan <strong id="completeOrderResi" class="text-g800"></strong>.</p>
+                    <label for="complete_catatan_penerimaan" class="block text-[13px] font-semibold text-g700 mb-1.5">Catatan Penerimaan (Opsional)</label>
+                    <textarea id="complete_catatan_penerimaan" name="catatan_penerimaan" rows="2" placeholder="Contoh: Paket sampai aman dan berfungsi baik"
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10"></textarea>
                 </div>
-                <button type="button" onclick="closeCompleteOrderModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="complete_bukti_penerimaan" class="block text-[13px] font-semibold text-g700 mb-1.5">Foto Bukti Paket Tiba (Opsional)</label>
+                    <input id="complete_bukti_penerimaan" type="file" name="bukti_penerimaan" accept="image/*"
+                        class="w-full py-2 px-3 border border-g200 rounded-xl outline-none text-[13px] font-medium text-g700 bg-white focus:border-primary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-primary-light file:text-primary">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeCompleteOrderModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-semibold text-[13px] hover:bg-primary-dark transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-check-circle"></i> Paket Sudah Diterima
                 </button>
             </div>
-            <form id="completeOrderForm" method="POST" action="#" enctype="multipart/form-data" class="p-6">
-                @csrf
-                <div class="space-y-4 mb-6">
-                    <div>
-                        <x-label for="complete_catatan_penerimaan">Catatan Penerimaan (Opsional)</x-label>
-                        <x-textarea id="complete_catatan_penerimaan" name="catatan_penerimaan" rows="2" placeholder="Contoh: Paket sampai dengan aman dan lengkap" />
-                    </div>
-                    <div>
-                        <x-label for="complete_bukti_penerimaan">Foto Bukti Paket Tiba (Opsional)</x-label>
-                        <input id="complete_bukti_penerimaan" type="file" name="bukti_penerimaan" accept="image/*"
-                            class="w-full py-2.5 px-3.5 border-[1.5px] border-g200 rounded-xl outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-primary-light file:text-primary hover:file:bg-primary/20">
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
-                    <x-button type="button" variant="outline" onclick="closeCompleteOrderModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        Batal
-                    </x-button>
-                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        <i class="fi fi-rr-check-circle"></i> Paket Sudah Diterima
-                    </x-button>
-                </div>
-            </form>
-        </div>
-    </div>
+        </form>
+    </x-modal>
 
     @push('scripts')
     <script>

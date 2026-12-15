@@ -274,51 +274,40 @@
         </div>
     </div>
 
-    <!-- Modal Upload Bukti Transfer Refund Admin -->
-    <div id="adminRefundModal" onclick="if (event.target === this) closeAdminRefundModal()" class="hidden fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+    <x-modal id="adminRefundModal" title="Upload Bukti Refund" closeFn="closeAdminRefundModal">
+        <form id="adminRefundForm" method="POST" action="#" enctype="multipart/form-data">
+            @csrf
+            @method('PATCH')
+
+            <div class="bg-g50 border border-g200 rounded-xl p-3.5 text-[13px] space-y-1 mb-4">
+                <div>Pesanan <strong id="refundModalResi" class="text-g900"></strong> · <strong id="refundModalNominal" class="text-primary"></strong></div>
+                <div>Tujuan: <strong id="refundModalRekening" class="text-g900"></strong></div>
+                <div class="text-g600">Alasan: <span id="refundModalAlasan"></span></div>
+            </div>
+
+            <div class="space-y-4 mb-6">
                 <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Upload Bukti Transfer Refund</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Kirim bukti transfer pengembalian dana untuk pesanan <strong id="refundModalResi" class="text-g800"></strong>.</p>
+                    <label for="admin_bukti_refund" class="block text-[13px] font-semibold text-g700 mb-1.5">Bukti Transfer Refund</label>
+                    <input id="admin_bukti_refund" type="file" name="bukti_refund" accept="image/*,.pdf" required
+                        class="w-full py-2 px-3 border border-g200 rounded-xl outline-none text-[13px] font-medium text-g700 bg-white focus:border-primary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-primary-light file:text-primary">
                 </div>
-                <button type="button" onclick="closeAdminRefundModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="admin_catatan_refund" class="block text-[13px] font-semibold text-g700 mb-1.5">Catatan Admin (Opsional)</label>
+                    <textarea id="admin_catatan_refund" name="catatan_refund" rows="2" placeholder="Contoh: Dana sudah ditransfer ke rekening tujuan"
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeAdminRefundModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-semibold text-[13px] hover:bg-primary-dark transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-paper-plane"></i> Kirim Bukti
                 </button>
             </div>
-            <form id="adminRefundForm" method="POST" action="#" enctype="multipart/form-data" class="p-6">
-                @csrf
-                @method('PATCH')
-
-                <div class="bg-primary-light/60 border border-primary/20 border-l-4 border-l-primary rounded-xl p-4 text-[13px] space-y-1 mb-5">
-                    <div>Nominal Refund: <strong id="refundModalNominal" class="text-primary"></strong></div>
-                    <div>Rekening Tujuan: <strong id="refundModalRekening" class="text-g900"></strong></div>
-                    <div class="text-g600">Alasan Batal: <span id="refundModalAlasan"></span></div>
-                </div>
-
-                <div class="space-y-4 mb-6">
-                    <div>
-                        <x-label for="admin_bukti_refund">Bukti Transfer Refund (Wajib)</x-label>
-                        <input id="admin_bukti_refund" type="file" name="bukti_refund" accept="image/*,.pdf" required
-                            class="w-full py-2.5 px-3.5 border-[1.5px] border-g200 rounded-xl outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-primary-light file:text-primary hover:file:bg-primary/20">
-                    </div>
-                    <div>
-                        <x-label for="admin_catatan_refund">Catatan Admin (Opsional)</x-label>
-                        <x-textarea id="admin_catatan_refund" name="catatan_refund" rows="2" placeholder="Contoh: Dana sudah ditransfer via BRImo ke rekening tujuan" />
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
-                    <x-button type="button" variant="outline" onclick="closeAdminRefundModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        Batal
-                    </x-button>
-                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        <i class="fi fi-rr-paper-plane"></i> Kirim Bukti Refund
-                    </x-button>
-                </div>
-            </form>
-        </div>
-    </div>
+        </form>
+    </x-modal>
 
     @push('scripts')
     <script>

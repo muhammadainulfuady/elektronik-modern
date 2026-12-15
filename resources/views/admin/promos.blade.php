@@ -172,72 +172,65 @@
         </div>
     </div>
 
-    <!-- Modal Edit Promo langsung di halaman -->
-    <div id="editPromoModal" onclick="if (event.target === this) closeEditPromoModal()" class="{{ $openEditPromo ? 'flex' : 'hidden' }} fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-xl overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+    <x-modal id="editPromoModal" title="Edit Promo" maxWidth="max-w-xl" :show="$openEditPromo" closeFn="closeEditPromoModal">
+        <form id="editPromoForm" method="POST" action="{{ $openEditPromo ? old('_edit_update_url', '#') : '#' }}">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="_form_mode" value="edit">
+            <input type="hidden" name="_edit_update_url" id="edit_promo_update_url" value="{{ $openEditPromo ? old('_edit_update_url') : '' }}">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Edit Promo</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Perbarui kode voucher, potongan harga, periode, atau kuota promo.</p>
+                    <label for="edit_kode_voucher" class="block text-[13px] font-semibold text-g700 mb-1.5">Kode Voucher</label>
+                    <input id="edit_kode_voucher" name="kode_voucher" value="{{ $openEditPromo ? old('kode_voucher') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-semibold text-g800 bg-white uppercase focus:border-primary focus:ring-3 focus:ring-primary/10">
                 </div>
-                <button type="button" onclick="closeEditPromoModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="edit_kuota" class="block text-[13px] font-semibold text-g700 mb-1.5">Kuota</label>
+                    <input id="edit_kuota" type="number" name="kuota" min="0" value="{{ $openEditPromo ? old('kuota') : 0 }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label for="edit_tipe_diskon" class="block text-[13px] font-semibold text-g700 mb-1.5">Tipe Diskon</label>
+                    <select id="edit_tipe_diskon" name="tipe_diskon" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10 cursor-pointer">
+                        <option value="persen" @selected($openEditPromo && old('tipe_diskon') === 'persen')>Persen (%)</option>
+                        <option value="nominal" @selected($openEditPromo && old('tipe_diskon') === 'nominal')>Nominal (Rp)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit_nilai_diskon" class="block text-[13px] font-semibold text-g700 mb-1.5">Nilai Diskon</label>
+                    <input id="edit_nilai_diskon" type="number" name="nilai_diskon" min="1" value="{{ $openEditPromo ? old('nilai_diskon') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label for="edit_tanggal_mulai" class="block text-[13px] font-semibold text-g700 mb-1.5">Tanggal Mulai</label>
+                    <input id="edit_tanggal_mulai" type="datetime-local" name="tanggal_mulai" value="{{ $openEditPromo ? old('tanggal_mulai') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[13px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+                <div>
+                    <label for="edit_tanggal_berakhir" class="block text-[13px] font-semibold text-g700 mb-1.5">Tanggal Berakhir</label>
+                    <input id="edit_tanggal_berakhir" type="datetime-local" name="tanggal_berakhir" value="{{ $openEditPromo ? old('tanggal_berakhir') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[13px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeEditPromoModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-semibold text-[13px] hover:bg-primary-dark transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-disk"></i> Simpan
                 </button>
             </div>
-            <form id="editPromoForm" method="POST" action="{{ $openEditPromo ? old('_edit_update_url', '#') : '#' }}" class="p-6">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="_form_mode" value="edit">
-                <input type="hidden" name="_edit_update_url" id="edit_promo_update_url" value="{{ $openEditPromo ? old('_edit_update_url') : '' }}">
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <x-label for="edit_kode_voucher">Kode Voucher</x-label>
-                        <x-input id="edit_kode_voucher" name="kode_voucher" value="{{ $openEditPromo ? old('kode_voucher') : '' }}" class="uppercase" required />
-                    </div>
-                    <div>
-                        <x-label for="edit_kuota">Kuota</x-label>
-                        <x-input id="edit_kuota" type="number" name="kuota" min="0" value="{{ $openEditPromo ? old('kuota') : 0 }}" required />
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <x-label for="edit_tipe_diskon">Tipe Diskon</x-label>
-                        <select id="edit_tipe_diskon" name="tipe_diskon" required
-                            class="w-full py-3.5 px-4 border-[1.5px] border-g200 bg-g50 rounded-xl outline-none text-sm font-semibold text-g800 transition-all focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 cursor-pointer">
-                            <option value="persen" @selected($openEditPromo && old('tipe_diskon') === 'persen')>Persen (%)</option>
-                            <option value="nominal" @selected($openEditPromo && old('tipe_diskon') === 'nominal')>Nominal (Rp)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <x-label for="edit_nilai_diskon">Nilai Diskon</x-label>
-                        <x-input id="edit_nilai_diskon" type="number" name="nilai_diskon" min="1" value="{{ $openEditPromo ? old('nilai_diskon') : '' }}" required />
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    <div>
-                        <x-label for="edit_tanggal_mulai">Tanggal Mulai</x-label>
-                        <x-input id="edit_tanggal_mulai" type="datetime-local" name="tanggal_mulai" value="{{ $openEditPromo ? old('tanggal_mulai') : '' }}" required />
-                    </div>
-                    <div>
-                        <x-label for="edit_tanggal_berakhir">Tanggal Berakhir</x-label>
-                        <x-input id="edit_tanggal_berakhir" type="datetime-local" name="tanggal_berakhir" value="{{ $openEditPromo ? old('tanggal_berakhir') : '' }}" required />
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
-                    <x-button type="button" variant="outline" onclick="closeEditPromoModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        Batal
-                    </x-button>
-                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
-                    </x-button>
-                </div>
-            </form>
-        </div>
-    </div>
+        </form>
+    </x-modal>
 
     @push('scripts')
     <script>

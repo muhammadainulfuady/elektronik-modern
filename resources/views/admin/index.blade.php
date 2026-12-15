@@ -351,8 +351,8 @@
                         tooltip: {
                             backgroundColor: '#1e293b',
                             padding: 12,
-                            titleFont: { size: 13, family: "'Inter', sans-serif" },
-                            bodyFont: { size: 13, family: "'Inter', sans-serif" },
+                            titleFont: { size: 13, family: "'Plus Jakarta Sans', sans-serif" },
+                            bodyFont: { size: 13, family: "'Plus Jakarta Sans', sans-serif" },
                             displayColors: false,
                             callbacks: {
                                 label: function(context) {
@@ -366,7 +366,7 @@
                             beginAtZero: true,
                             ticks: {
                                 stepSize: 1,
-                                font: { family: "'Inter', sans-serif", size: 11 },
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
                                 color: '#64748b'
                             },
                             grid: { color: '#f1f5f9', drawBorder: false },
@@ -375,7 +375,7 @@
                         x: {
                             grid: { display: false, drawBorder: false },
                             ticks: {
-                                font: { family: "'Inter', sans-serif", size: 11, weight: 'bold' },
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: 'bold' },
                                 color: '#64748b'
                             },
                             border: { display: false }

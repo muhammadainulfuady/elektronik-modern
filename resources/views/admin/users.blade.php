@@ -162,54 +162,41 @@
         </div>
     </div>
 
-    <!-- Modal Edit Customer langsung di halaman -->
-    <div id="editUserModal" onclick="if (event.target === this) closeEditUserModal()" class="{{ $openEditUser ? 'flex' : 'hidden' }} fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+    <x-modal id="editUserModal" title="Edit Customer" :show="$openEditUser" closeFn="closeEditUserModal">
+        <form id="editUserForm" method="POST" action="{{ $openEditUser ? old('_edit_update_url', '#') : '#' }}">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="_form_mode" value="edit">
+            <input type="hidden" name="_edit_update_url" id="edit_user_update_url" value="{{ $openEditUser ? old('_edit_update_url') : '' }}">
+
+            <div class="space-y-4 mb-6">
                 <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Edit Customer</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Perbarui informasi akun customer di bawah ini.</p>
+                    <label for="edit_user_nama" class="block text-[13px] font-semibold text-g700 mb-1.5">Nama</label>
+                    <input id="edit_user_nama" name="nama" value="{{ $openEditUser ? old('nama') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
                 </div>
-                <button type="button" onclick="closeEditUserModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="edit_user_email" class="block text-[13px] font-semibold text-g700 mb-1.5">Email</label>
+                    <input id="edit_user_email" type="email" name="email" value="{{ $openEditUser ? old('email') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+                <div>
+                    <label for="edit_user_password" class="block text-[13px] font-semibold text-g700 mb-1.5">Password Baru (Opsional)</label>
+                    <input id="edit_user_password" type="password" name="password" placeholder="Kosongkan jika tidak ingin mengubah"
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeEditUserModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-semibold text-[13px] hover:bg-primary-dark transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-disk"></i> Simpan
                 </button>
             </div>
-            <form id="editUserForm" method="POST" action="{{ $openEditUser ? old('_edit_update_url', '#') : '#' }}" class="p-6">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="_form_mode" value="edit">
-                <input type="hidden" name="_edit_update_url" id="edit_user_update_url" value="{{ $openEditUser ? old('_edit_update_url') : '' }}">
-
-                <div class="space-y-4 mb-6">
-                    <div>
-                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Nama</label>
-                        <input id="edit_user_nama" name="nama" value="{{ $openEditUser ? old('nama') : '' }}" required
-                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Email</label>
-                        <input id="edit_user_email" type="email" name="email" value="{{ $openEditUser ? old('email') : '' }}" required
-                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-extrabold text-g700 tracking-widest uppercase mb-1.5">Password Baru (Opsional)</label>
-                        <input id="edit_user_password" type="password" name="password"
-                            class="w-full py-2.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10">
-                        <div class="text-[11px] text-g500 mt-1.5 font-medium flex items-center gap-1"><i class="fi fi-rr-info text-primary"></i> Kosongkan jika tidak ingin mengubah password.</div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3">
-                    <button type="button" onclick="closeEditUserModal()" class="py-2.5 px-5 bg-white text-g700 border-[1.5px] border-g200 rounded-lg font-bold text-[13px] hover:border-primary hover:text-primary transition-all cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-lg font-bold text-[13px] shadow-sm hover:bg-primary-dark transition-all items-center gap-2 cursor-pointer">
-                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+        </form>
+    </x-modal>
 
     @push('scripts')
     <script>

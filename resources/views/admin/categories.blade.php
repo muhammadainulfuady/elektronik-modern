@@ -130,51 +130,40 @@
         </div>
     </div>
 
-    <!-- Modal Edit Kategori langsung di halaman -->
-    <div id="editCategoryModal" onclick="if (event.target === this) closeEditCategoryModal()" class="{{ $openEditCategory ? 'flex' : 'hidden' }} fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+    <x-modal id="editCategoryModal" title="Edit Kategori" :show="$openEditCategory" closeFn="closeEditCategoryModal">
+        <form id="editCategoryForm" method="POST" action="{{ $openEditCategory ? old('_edit_update_url', '#') : '#' }}" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="_form_mode" value="edit">
+            <input type="hidden" name="_edit_update_url" id="edit_category_update_url" value="{{ $openEditCategory ? old('_edit_update_url') : '' }}">
+
+            <div class="space-y-4 mb-6">
                 <div>
-                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Edit Kategori</h3>
-                    <p class="text-[13px] text-g500 mt-0.5">Perbarui nama atau ikon kategori di bawah ini.</p>
+                    <label for="edit_nama_kategori" class="block text-[13px] font-semibold text-g700 mb-1.5">Nama Kategori</label>
+                    <input id="edit_nama_kategori" name="nama_kategori" value="{{ $openEditCategory ? old('nama_kategori') : '' }}" required
+                        class="w-full py-2.5 px-3.5 border border-g200 rounded-xl outline-none text-[14px] font-medium text-g800 bg-white focus:border-primary focus:ring-3 focus:ring-primary/10">
                 </div>
-                <button type="button" onclick="closeEditCategoryModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fi fi-rr-cross-small text-lg"></i>
+                <div>
+                    <label for="edit_ikon_kategori" class="block text-[13px] font-semibold text-g700 mb-1.5">Ikon Baru (Opsional)</label>
+                    <input id="edit_ikon_kategori" type="file" name="ikon_kategori" accept="image/*,.svg"
+                        class="w-full py-2 px-3 border border-g200 rounded-xl outline-none text-[13px] font-medium text-g700 bg-white focus:border-primary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-primary-light file:text-primary">
+                </div>
+                <div id="editCategoryIconPreviewWrap" class="hidden flex items-center gap-3 p-3 rounded-xl bg-g50 border border-g100">
+                    <img id="editCategoryIconPreview" src="" alt="Preview Ikon" class="w-10 h-10 rounded-lg object-contain bg-white border border-g100 p-1">
+                    <span class="text-xs font-medium text-g600">Ikon saat ini (kosongkan jika tidak ingin mengganti)</span>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeEditCategoryModal()" class="py-2.5 px-4 bg-white text-g700 border border-g200 rounded-xl font-semibold text-[13px] hover:bg-g50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex py-2.5 px-5 bg-primary text-white rounded-xl font-semibold text-[13px] hover:bg-primary-dark transition-colors items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-disk"></i> Simpan
                 </button>
             </div>
-            <form id="editCategoryForm" method="POST" action="{{ $openEditCategory ? old('_edit_update_url', '#') : '#' }}" enctype="multipart/form-data" class="p-6">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="_form_mode" value="edit">
-                <input type="hidden" name="_edit_update_url" id="edit_category_update_url" value="{{ $openEditCategory ? old('_edit_update_url') : '' }}">
-
-                <div class="space-y-4 mb-6">
-                    <div>
-                        <x-label for="edit_nama_kategori">Nama Kategori</x-label>
-                        <x-input id="edit_nama_kategori" name="nama_kategori" value="{{ $openEditCategory ? old('nama_kategori') : '' }}" required />
-                    </div>
-                    <div>
-                        <x-label for="edit_ikon_kategori">Ikon Baru (Opsional)</x-label>
-                        <input id="edit_ikon_kategori" type="file" name="ikon_kategori" accept="image/*,.svg"
-                            class="w-full py-2.5 px-3.5 border-[1.5px] border-g200 rounded-xl outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-primary-light file:text-primary hover:file:bg-primary/20">
-                    </div>
-                    <div id="editCategoryIconPreviewWrap" class="hidden flex items-center gap-3 p-3 rounded-xl bg-g50 border border-g200">
-                        <img id="editCategoryIconPreview" src="" alt="Preview Ikon" class="w-10 h-10 rounded-lg object-contain bg-white border border-g100 p-1">
-                        <span class="text-xs font-semibold text-g600">Ikon saat ini (kosongkan upload jika tidak ingin mengganti)</span>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
-                    <x-button type="button" variant="outline" onclick="closeEditCategoryModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        Batal
-                    </x-button>
-                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
-                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
-                    </x-button>
-                </div>
-            </form>
-        </div>
-    </div>
+        </form>
+    </x-modal>
 
     @push('scripts')
     <script>
