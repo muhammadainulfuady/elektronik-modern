@@ -261,22 +261,15 @@
                         </tbody>
                     </table>
                 </div>
-                @if($pesananTerbaru->hasPages())
-                <div class="p-6 border-t border-g100 flex justify-center w-full overflow-hidden">
-                    <div class="inline-flex max-w-full bg-white rounded-xl shadow-sm border border-g200 p-1">
-                        {{ $pesananTerbaru->links('pagination::tailwind') }}
-                    </div>
-                </div>
-                @endif
             </div>
 
             <!-- Recent Orders -->
-            <div class="bg-white rounded-2xl shadow-sm border border-g100">
+            <div id="pesanan-terbaru" class="bg-white rounded-2xl shadow-sm border border-g100">
                 <div class="p-6 border-b border-g100 flex flex-wrap justify-between items-center gap-3">
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-document text-primary"></i> Pesanan Terbaru
                     </h3>
-                    {{-- <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2.5 rounded text-[11px] font-extrabold tracking-widest uppercase">Menampilkan {{ $pesananTerbaru->count() }} dari {{ $totalPesanan }} total</span> --}}
+                    <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2.5 rounded text-[11px] font-extrabold tracking-widest uppercase">{{ $totalPesanan }} pesanan</span>
                 </div>
                 <div class="overflow-x-auto w-full">
                     <table class="w-full min-w-[800px] text-left border-collapse">
@@ -343,9 +336,30 @@
                     </table>
                 </div>
                 @if($pesananTerbaru->hasPages())
-                <div class="p-6 border-t border-g100 flex justify-center w-full overflow-hidden">
-                    <div class="inline-flex max-w-full bg-white rounded-xl shadow-sm border border-g200 p-1">
-                        {{ $pesananTerbaru->links('pagination::tailwind') }}
+                <div class="px-6 py-4 border-t border-g100 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-[12px] font-medium text-g500">
+                        {{ $pesananTerbaru->firstItem() }}–{{ $pesananTerbaru->lastItem() }} dari {{ $pesananTerbaru->total() }} pesanan
+                    </span>
+                    <div class="inline-flex items-center gap-1">
+                        @if ($pesananTerbaru->onFirstPage())
+                            <span class="w-8 h-8 rounded-lg border border-g200 text-g300 flex items-center justify-center text-xs"><i class="fi fi-rr-angle-small-left"></i></span>
+                        @else
+                            <a href="{{ $pesananTerbaru->previousPageUrl() }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors"><i class="fi fi-rr-angle-small-left"></i></a>
+                        @endif
+
+                        @foreach ($pesananTerbaru->getUrlRange(1, $pesananTerbaru->lastPage()) as $page => $url)
+                            @if ($page == $pesananTerbaru->currentPage())
+                                <span class="w-8 h-8 rounded-lg bg-primary text-white font-bold flex items-center justify-center text-xs">{{ $page }}</span>
+                            @else
+                                <a href="{{ $url }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 font-semibold hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors">{{ $page }}</a>
+                            @endif
+                        @endforeach
+
+                        @if ($pesananTerbaru->hasMorePages())
+                            <a href="{{ $pesananTerbaru->nextPageUrl() }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors"><i class="fi fi-rr-angle-small-right"></i></a>
+                        @else
+                            <span class="w-8 h-8 rounded-lg border border-g200 text-g300 flex items-center justify-center text-xs"><i class="fi fi-rr-angle-small-right"></i></span>
+                        @endif
                     </div>
                 </div>
                 @endif

@@ -277,7 +277,8 @@ class UserController extends Controller
         $pesananTerbaru = Pesanan::with('user:id_users,nama,email')
             ->select('id_pesanan', 'id_users', 'no_resi', 'tanggal_pesan', 'status_pesanan', 'total_bayar')
             ->latest('tanggal_pesan')
-            ->paginate(10);
+            ->paginate(10)
+            ->fragment('pesanan-terbaru');
 
         return view('owner.index', compact(
             'jumlahCustomer',
