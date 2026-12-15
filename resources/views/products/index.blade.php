@@ -104,9 +104,7 @@
                             @endforeach
                         </div>
 
-                        <div class="mt-12 flex justify-center">
-                            {{ $produks->links('pagination::tailwind') }}
-                        </div>
+                        <x-pagination :paginator="$produks" label="produk" variant="card" class="mt-10" />
                     @else
                         <div class="bg-white rounded-[2.5rem] shadow-sm border border-g100 p-12 md:p-20 text-center mt-5">
                             <div class="w-20 h-20 mx-auto rounded-3xl bg-g50 flex items-center justify-center text-[40px] text-g300 mb-6"><i class="fi fi-rr-search-alt"></i></div>

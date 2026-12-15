@@ -157,13 +157,7 @@
                         </tbody>
                     </table>
                 </div>
-                @if($users->hasPages())
-                <div class="p-6 border-t border-g100 flex justify-center w-full overflow-hidden">
-                    <div class="inline-flex max-w-full bg-white rounded-xl shadow-sm border border-g200 p-1">
-                        {{ $users->links('pagination::tailwind') }}
-                    </div>
-                </div>
-                @endif
+                <x-pagination :paginator="$users" label="customer" />
             </div>
         </div>
     </div>

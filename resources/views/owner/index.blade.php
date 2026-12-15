@@ -335,34 +335,7 @@
                         </tbody>
                     </table>
                 </div>
-                @if($pesananTerbaru->hasPages())
-                <div class="px-6 py-4 border-t border-g100 flex flex-wrap items-center justify-between gap-3">
-                    <span class="text-[12px] font-medium text-g500">
-                        {{ $pesananTerbaru->firstItem() }}–{{ $pesananTerbaru->lastItem() }} dari {{ $pesananTerbaru->total() }} pesanan
-                    </span>
-                    <div class="inline-flex items-center gap-1">
-                        @if ($pesananTerbaru->onFirstPage())
-                            <span class="w-8 h-8 rounded-lg border border-g200 text-g300 flex items-center justify-center text-xs"><i class="fi fi-rr-angle-small-left"></i></span>
-                        @else
-                            <a href="{{ $pesananTerbaru->previousPageUrl() }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors"><i class="fi fi-rr-angle-small-left"></i></a>
-                        @endif
-
-                        @foreach ($pesananTerbaru->getUrlRange(1, $pesananTerbaru->lastPage()) as $page => $url)
-                            @if ($page == $pesananTerbaru->currentPage())
-                                <span class="w-8 h-8 rounded-lg bg-primary text-white font-bold flex items-center justify-center text-xs">{{ $page }}</span>
-                            @else
-                                <a href="{{ $url }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 font-semibold hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors">{{ $page }}</a>
-                            @endif
-                        @endforeach
-
-                        @if ($pesananTerbaru->hasMorePages())
-                            <a href="{{ $pesananTerbaru->nextPageUrl() }}" class="w-8 h-8 rounded-lg border border-g200 text-g700 hover:border-primary hover:text-primary flex items-center justify-center text-xs transition-colors"><i class="fi fi-rr-angle-small-right"></i></a>
-                        @else
-                            <span class="w-8 h-8 rounded-lg border border-g200 text-g300 flex items-center justify-center text-xs"><i class="fi fi-rr-angle-small-right"></i></span>
-                        @endif
-                    </div>
-                </div>
-                @endif
+                <x-pagination :paginator="$pesananTerbaru" label="pesanan" />
             </div>
         </div>
     </div>

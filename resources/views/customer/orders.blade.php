@@ -252,13 +252,7 @@
             @endforelse
             </div>
             
-            @if($pesanans->hasPages())
-            <div class="mt-8 flex justify-center w-full overflow-hidden">
-                <div class="inline-flex max-w-full bg-white rounded-xl shadow-sm border border-g200 p-1">
-                    {{ $pesanans->links('pagination::tailwind') }}
-                </div>
-            </div>
-            @endif
+            <x-pagination :paginator="$pesanans" label="pesanan" variant="card" />
         </div>
     </section>
 
