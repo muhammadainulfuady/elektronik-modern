@@ -276,7 +276,7 @@
                     <h3 class="font-heading text-[16px] font-extrabold text-g900 flex items-center gap-2">
                         <i class="fi fi-rr-document text-primary"></i> Pesanan Terbaru
                     </h3>
-                    <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2.5 rounded text-[11px] font-extrabold tracking-widest uppercase">Menampilkan {{ $pesananTerbaru->count() }} dari {{ $totalPesanan }} total</span>
+                    {{-- <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2.5 rounded text-[11px] font-extrabold tracking-widest uppercase">Menampilkan {{ $pesananTerbaru->count() }} dari {{ $totalPesanan }} total</span> --}}
                 </div>
                 <div class="overflow-x-auto w-full">
                     <table class="w-full min-w-[800px] text-left border-collapse">
