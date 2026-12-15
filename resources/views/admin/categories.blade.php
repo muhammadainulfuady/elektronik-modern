@@ -14,6 +14,7 @@
 
         @php
             $openCreateCategory = old('_form_mode') === 'create' && $errors->any();
+            $openEditCategory = old('_form_mode') === 'edit' && $errors->any();
         @endphp
         <div class="flex-1 w-full min-w-0 flex flex-col p-6 md:p-8 overflow-y-auto h-screen relative">
             <div class="flex flex-wrap justify-between items-center gap-4 mb-8 pt-12 md:pt-0">
@@ -65,7 +66,7 @@
                     <table class="w-full min-w-[800px] text-left border-collapse">
                         <thead>
                             <tr>
-                                <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200 w-1/3">Kategori</th>
+                                <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Kategori</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Ikon</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200">Jumlah Produk</th>
                                 <th class="bg-g50 py-3.5 px-6 text-xs font-extrabold text-g500 uppercase tracking-widest border-b border-g200 text-right">Aksi</th>
@@ -73,21 +74,11 @@
                         </thead>
                         <tbody>
                             @forelse ($kategoris as $kategori)
+                                @php
+                                    $iconExists = $kategori->ikon_kategori && \Illuminate\Support\Facades\Storage::disk('public')->exists('categories/' . $kategori->ikon_kategori);
+                                @endphp
                                 <tr class="group hover:bg-g50/50 transition-colors">
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        <form id="category-{{ $kategori->id_kategori }}" method="POST" action="{{ route('admin.categories.update', $kategori) }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2 m-0">
-                                            @csrf @method('PUT')
-                                            <input type="hidden" name="_form_mode" value="edit_{{ $kategori->id_kategori }}">
-                                            <input name="nama_kategori" value="{{ old('_form_mode') === 'edit_' . $kategori->id_kategori ? old('nama_kategori', $kategori->nama_kategori) : $kategori->nama_kategori }}" required
-                                                class="w-full py-2 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[13px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10">
-                                            <input type="file" name="ikon_kategori" accept="image/*,.svg"
-                                                class="w-full py-1.5 px-3 border-[1.5px] border-g200 rounded-lg outline-none text-[11px] font-semibold text-g800 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
-                                        </form>
-                                    </td>
-                                    <td class="py-4 px-6 border-b border-g100 group-last:border-none">
-                                        @php
-                                            $iconExists = $kategori->ikon_kategori && \Illuminate\Support\Facades\Storage::disk('public')->exists('categories/' . $kategori->ikon_kategori);
-                                        @endphp
                                         <div class="flex items-center gap-3">
                                             @if ($iconExists)
                                                 <div class="w-10 h-10 rounded-lg bg-white border border-g100 p-1 flex items-center justify-center shrink-0">
@@ -101,20 +92,28 @@
                                                     <i class="fi {{ $kategori->fallback_icon }}"></i>
                                                 </div>
                                             @endif
-                                            <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2 rounded text-[10px] font-bold tracking-wider max-w-[120px] truncate">{{ $kategori->ikon_kategori ?? 'Tidak ada ikon' }}</span>
+                                            <div class="font-bold text-g800 text-[13px]">{{ $kategori->nama_kategori }}</div>
                                         </div>
+                                    </td>
+                                    <td class="py-4 px-6 border-b border-g100 group-last:border-none">
+                                        <span class="inline-flex items-center bg-blue-50 text-blue-600 border border-blue-200 py-1 px-2 rounded text-[10px] font-bold tracking-wider max-w-[160px] truncate">{{ $kategori->ikon_kategori ?? 'Tidak ada ikon' }}</span>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none">
                                         <div class="text-[13px] font-semibold text-g600"><strong class="text-g900 font-extrabold">{{ $kategori->produks_count }}</strong> produk</div>
                                     </td>
                                     <td class="py-4 px-6 border-b border-g100 group-last:border-none text-right">
                                         <div class="flex items-center justify-end gap-2">
-                                            <button type="submit" form="category-{{ $kategori->id_kategori }}" class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg font-bold text-[12px] hover:bg-blue-600 hover:text-white transition-colors items-center gap-1.5">
-                                                <i class="fi fi-rr-disk"></i> Simpan
+                                            <button type="button"
+                                                onclick="openEditCategoryModal(this)"
+                                                data-update-url="{{ route('admin.categories.update', $kategori) }}"
+                                                data-nama="{{ $kategori->nama_kategori }}"
+                                                data-ikon="{{ $iconExists ? asset('storage/categories/' . $kategori->ikon_kategori) : '' }}"
+                                                class="inline-flex py-1.5 px-3 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg font-bold text-[12px] hover:bg-blue-600 hover:text-white transition-colors items-center gap-1.5 cursor-pointer">
+                                                <i class="fi fi-rr-edit"></i> Edit
                                             </button>
                                             <form method="POST" action="{{ route('admin.categories.destroy', $kategori) }}" onsubmit="event.preventDefault(); window.confirmDelete(this, 'Kategori {{ $kategori->nama_kategori }} akan dihapus secara permanen.');" class="m-0">
                                                 @csrf @method('DELETE')
-                                                <button type="submit" class="inline-flex py-1.5 px-3 bg-red-50 text-red-600 border border-red-100 rounded-lg font-bold text-[12px] hover:bg-red-600 hover:text-white transition-colors items-center gap-1.5">
+                                                <button type="submit" class="inline-flex py-1.5 px-3 bg-red-50 text-red-600 border border-red-100 rounded-lg font-bold text-[12px] hover:bg-red-600 hover:text-white transition-colors items-center gap-1.5 cursor-pointer">
                                                     <i class="fi fi-rr-trash"></i> Hapus
                                                 </button>
                                             </form>
@@ -135,6 +134,52 @@
         </div>
     </div>
 
+    <!-- Modal Edit Kategori langsung di halaman -->
+    <div id="editCategoryModal" onclick="if (event.target === this) closeEditCategoryModal()" class="{{ $openEditCategory ? 'flex' : 'hidden' }} fixed inset-0 z-[1050] bg-dark/60 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-card-lg border border-g100 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-5 border-b border-g100 flex justify-between items-center">
+                <div>
+                    <h3 class="font-heading text-[18px] font-extrabold text-g900">Edit Kategori</h3>
+                    <p class="text-[13px] text-g500 mt-0.5">Perbarui nama atau ikon kategori di bawah ini.</p>
+                </div>
+                <button type="button" onclick="closeEditCategoryModal()" class="w-9 h-9 rounded-xl bg-g50 text-g500 hover:bg-g100 hover:text-g800 flex items-center justify-center transition-colors cursor-pointer">
+                    <i class="fi fi-rr-cross-small text-lg"></i>
+                </button>
+            </div>
+            <form id="editCategoryForm" method="POST" action="{{ $openEditCategory ? old('_edit_update_url', '#') : '#' }}" enctype="multipart/form-data" class="p-6">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="_form_mode" value="edit">
+                <input type="hidden" name="_edit_update_url" id="edit_category_update_url" value="{{ $openEditCategory ? old('_edit_update_url') : '' }}">
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <x-label for="edit_nama_kategori">Nama Kategori</x-label>
+                        <x-input id="edit_nama_kategori" name="nama_kategori" value="{{ $openEditCategory ? old('nama_kategori') : '' }}" required />
+                    </div>
+                    <div>
+                        <x-label for="edit_ikon_kategori">Ikon Baru (Opsional)</x-label>
+                        <input id="edit_ikon_kategori" type="file" name="ikon_kategori" accept="image/*,.svg"
+                            class="w-full py-2.5 px-3.5 border-[1.5px] border-g200 rounded-xl outline-none text-[13px] font-semibold text-g800 bg-g50 focus:border-primary focus:bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[12px] file:font-bold file:bg-primary-light file:text-primary hover:file:bg-primary/20">
+                    </div>
+                    <div id="editCategoryIconPreviewWrap" class="hidden flex items-center gap-3 p-3 rounded-xl bg-g50 border border-g200">
+                        <img id="editCategoryIconPreview" src="" alt="Preview Ikon" class="w-10 h-10 rounded-lg object-contain bg-white border border-g100 p-1">
+                        <span class="text-xs font-semibold text-g600">Ikon saat ini (kosongkan upload jika tidak ingin mengganti)</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 border-t border-g100">
+                    <x-button type="button" variant="outline" onclick="closeEditCategoryModal()" class="py-2.5 px-5 text-[14px] cursor-pointer">
+                        Batal
+                    </x-button>
+                    <x-button type="submit" variant="primary" class="py-2.5 px-5 text-[14px] cursor-pointer">
+                        <i class="fi fi-rr-disk"></i> Simpan Perubahan
+                    </x-button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @push('scripts')
     <script>
         function toggleAddCategoryForm(forceState) {
@@ -142,6 +187,32 @@
             const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
             card.classList.toggle('hidden', !shouldShow);
             if (shouldShow) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openEditCategoryModal(btn) {
+            const form = document.getElementById('editCategoryForm');
+            form.action = btn.dataset.updateUrl;
+            document.getElementById('edit_category_update_url').value = btn.dataset.updateUrl;
+            document.getElementById('edit_nama_kategori').value = btn.dataset.nama || '';
+
+            const imgWrap = document.getElementById('editCategoryIconPreviewWrap');
+            const imgEl = document.getElementById('editCategoryIconPreview');
+            if (btn.dataset.ikon) {
+                imgEl.src = btn.dataset.ikon;
+                imgWrap.classList.remove('hidden');
+            } else {
+                imgWrap.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('editCategoryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditCategoryModal() {
+            const modal = document.getElementById('editCategoryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
     </script>
     @endpush
